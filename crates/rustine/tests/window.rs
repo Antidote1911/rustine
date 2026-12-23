@@ -94,6 +94,7 @@ impl Bench {
     fn wait(&mut self, done: impl Fn(&Self) -> bool) {
         for _ in 0..400 {
             if done(self) {
+                self.steps(2); // le résultat arrive après le dessin de l'image : il se voit à la suivante
                 return;
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
