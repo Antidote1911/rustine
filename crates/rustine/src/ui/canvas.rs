@@ -106,9 +106,8 @@ fn centered(f: TextField) -> bool {
     matches!(f, TextField::Caption | TextField::Application)
 }
 pub fn today() -> String {
-    const MONTHS: [&str; 12] = [
-        "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
-    ];
+    const MONTHS: [&str; 12] =
+        ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     let (y, m, d, _) = crate::ui::time::now();
     format!("{} {d:02}, {y}", MONTHS[m as usize - 1])
 }
@@ -176,7 +175,13 @@ impl Canvas {
         }
         let total = if horizontal { s.width } else { s.height } as i32;
         let min = minimum_size(l, s.area(l));
-        let min = if horizontal { min.0 } else if l == BUTTONS { 22 } else { min.1 };
+        let min = if horizontal {
+            min.0
+        } else if l == BUTTONS {
+            22
+        } else {
+            min.1
+        };
         let mut lines = vec![0, 12, total / 2, total - 12, total];
         for o in layers(&drag.start).filter(|&o| o != l && shown(&drag.start, o)) {
             let b = drag.start.area(o);
@@ -250,7 +255,13 @@ impl Look {
         if let Some(p) = &mut c.preview {
             let (w, h) = p.size();
             c.frame = p.frame(time).to_vec();
-            c.picture.set(&ctx, w, h, &c.frame, if zoom * ppp >= 1.0 && (zoom * ppp).fract() == 0.0 { TextureOptions::NEAREST } else { TextureOptions::LINEAR })
+            c.picture.set(
+                &ctx,
+                w,
+                h,
+                &c.frame,
+                if zoom * ppp >= 1.0 && (zoom * ppp).fract() == 0.0 { TextureOptions::NEAREST } else { TextureOptions::LINEAR },
+            )
         }
         let p = ui.painter().clone();
         c.picture.paint(&p, Rect::from_min_size(origin, size * zoom), Color32::WHITE);
@@ -528,7 +539,13 @@ impl Look {
         if !f.lines && r.height() < 26.0 || f.text == TextField::ScrollText {
             r = Rect::from_center_size(r.center(), vec2(r.width(), 28.0))
         }
-        ui.painter().rect(r, 2.0, Color32::from_rgb(11, 13, 24), Stroke::new(1.0, Color32::from_rgb(0x8F, 0xB8, 0xD8)), StrokeKind::Outside);
+        ui.painter().rect(
+            r,
+            2.0,
+            Color32::from_rgb(11, 13, 24),
+            Stroke::new(1.0, Color32::from_rgb(0x8F, 0xB8, 0xD8)),
+            StrokeKind::Outside,
+        );
         let mut inner = ui.new_child(UiBuilder::new().max_rect(r.shrink2(vec2(6.0, 4.0))));
         inner.set_clip_rect(r.intersect(ui.clip_rect()));
         let mut width = r.width() - 12.0;
@@ -558,7 +575,11 @@ impl Look {
             inner.add(edit)
         };
         let lost = response.lost_focus();
-        response.on_hover_text(if f.lines { tr!("Ctrl+Enter: done   Esc: cancel") } else { tr!("Enter: done   Tab: next text   Esc: cancel") });
+        response.on_hover_text(if f.lines {
+            tr!("Ctrl+Enter: done   Esc: cancel")
+        } else {
+            tr!("Enter: done   Tab: next text   Esc: cancel")
+        });
         if now {
             e.text = today();
             ui.memory_mut(|m| m.request_focus(id))

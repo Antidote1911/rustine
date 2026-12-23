@@ -1,3 +1,5 @@
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 use rustine::build::{Options, Platform, create};
 use rustine::document::read_project;
 use rustine::review::review;
@@ -79,6 +81,12 @@ fn build(a: Arguments) -> Result<(), String> {
 }
 
 fn main() -> ExitCode {
+    // Programme sans console : les textes vont dans celle d'où il est lancé.
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
+        AttachConsole(ATTACH_PARENT_PROCESS);
+    }
     let a = match arguments() {
         Ok(a) => a,
         Err((text, false)) => {

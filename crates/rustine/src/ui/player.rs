@@ -144,7 +144,9 @@ impl Player {
             });
             ui.label("🔊");
             ui.spacing_mut().slider_width = 56.0;
-            ui.add(Slider::new(&mut cx.settings.volume, 0..=100).show_value(false)).accessible_name(tr!("Volume (in this program only)")).on_hover_text(tr!("Volume (in this program only)"))
+            ui.add(Slider::new(&mut cx.settings.volume, 0..=100).show_value(false))
+                .accessible_name(tr!("Volume (in this program only)"))
+                .on_hover_text(tr!("Volume (in this program only)"))
         });
         step
     }

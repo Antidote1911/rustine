@@ -78,9 +78,12 @@ fn run(program: &Path, arguments: &[&std::ffi::OsStr], dir: &Path) -> bool {
     started.map(|mut child| std::thread::spawn(move || child.wait())).is_ok()
 }
 fn open_folder(p: &Path) {
+    open_outside(&paths::parent(p))
+}
+/// Dans le programme habituel du système.
+fn open_outside(p: &Path) {
     let program = if cfg!(windows) { "explorer" } else { "xdg-open" };
-    let dir = paths::parent(p);
-    run(Path::new(program), &[dir.as_os_str()], &dir);
+    run(Path::new(program), &[p.as_os_str()], &paths::parent(p));
 }
 
 impl Studio {
@@ -149,7 +152,14 @@ impl Studio {
             true
         }))
     }
-    fn pick(&mut self, want: Want, title: &'static str, key: &'static str, kinds: String, then: impl FnOnce(&mut Self, Vec<PathBuf>) + 'static) {
+    fn pick(
+        &mut self,
+        want: Want,
+        title: &'static str,
+        key: &'static str,
+        kinds: String,
+        then: impl FnOnce(&mut Self, Vec<PathBuf>) + 'static,
+    ) {
         let (mut picker, mut want, mut then) = (Picker::default(), Some(want), Some(then));
         self.windows.push(Box::new(move |s, ctx| {
             if let Some(want) = want.take() {
@@ -380,7 +390,11 @@ impl Studio {
         self.pick(Want::Save(name), "Create Patch", "patches", String::new(), move |s, found| {
             let text = paths::text(&found[0]);
             let cut = text.len().saturating_sub(4);
-            let base = if text.get(cut..).is_some_and(|e| e.eq_ignore_ascii_case(".exe")) { PathBuf::from(&text[..cut]) } else { found[0].clone() };
+            let base = if text.get(cut..).is_some_and(|e| e.eq_ignore_ascii_case(".exe")) {
+                PathBuf::from(&text[..cut])
+            } else {
+                found[0].clone()
+            };
             let mut outputs = vec![];
             if linux {
                 outputs.push((Platform::Linux, base.clone()))
@@ -432,7 +446,8 @@ impl Studio {
             }
             let dir = paths::parent(&base);
             if run_after {
-                let ok = if linux { run(&base, &[], &dir) } else { run(Path::new("wine"), &[paths::appended(&base, ".exe").as_os_str()], &dir) };
+                let ok =
+                    if linux { run(&base, &[], &dir) } else { run(Path::new("wine"), &[paths::appended(&base, ".exe").as_os_str()], &dir) };
                 if !ok {
                     s.cx.alert(tr!("Can't run the patcher."))
                 }
@@ -778,6 +793,17 @@ impl Studio {
             true
         }))
     }
+    /// La notice est dans le programme : elle est copiée, puis ouverte dans le navigateur.
+    fn manual(&mut self) {
+        let page =
+            include_str!("../../../../docs/manual.html").replacen("lang=\"en\"", if french() { "lang=\"fr\"" } else { "lang=\"en\"" }, 1);
+        let to = self.cx.folders.data.join("manual.html");
+        let written = std::fs::create_dir_all(&self.cx.folders.data).and_then(|()| std::fs::write(&to, page));
+        match written {
+            Ok(()) => open_outside(&to),
+            Err(e) => self.cx.alert(e.to_string()),
+        }
+    }
     fn about(&mut self) {
         self.windows.push(Box::new(|s, ctx| {
             let shown = modal(ctx, Id::unique("about"), tr!("About"), 440.0, |ui| {
@@ -868,6 +894,9 @@ impl Studio {
                 if item(ui, Command::Preferences, &self.cx.settings, true) {
                     run = Some(Command::Preferences)
                 }
+                if ui.button(tr!("Manual")).clicked() {
+                    self.manual()
+                }
                 if ui.button(label("&About")).clicked() {
                     self.about()
                 }
@@ -918,7 +947,12 @@ impl Studio {
     fn toolbar(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         ui.horizontal(|ui| {
-            let buttons = [("Welcome", None), ("New Project", Some(Command::New)), ("Open Project", Some(Command::Open)), ("Save Project", Some(Command::Save))];
+            let buttons = [
+                ("Welcome", None),
+                ("New Project", Some(Command::New)),
+                ("Open Project", Some(Command::Open)),
+                ("Save Project", Some(Command::Save)),
+            ];
             for (i, (name, c)) in buttons.into_iter().enumerate() {
                 let r = ui.add(Button::new(indented(tr!(name), 24.0)).min_size(vec2(0.0, 28.0)));
                 let at = Rect::from_center_size(r.rect.left_center() + vec2(17.0, 0.0), Vec2::splat(18.0));
@@ -1094,7 +1128,9 @@ impl Studio {
         let s = &mut self.cx.settings;
         let before = (s.linux, s.windows);
         group(ui, "create patch for", |ui| {
-            for (on, name, platform) in [(&mut s.linux, "Linux x86-64", Platform::Linux), (&mut s.windows, "Windows x64 (*.exe)", Platform::Windows)] {
+            for (on, name, platform) in
+                [(&mut s.linux, "Linux x86-64", Platform::Linux), (&mut s.windows, "Windows x64 (*.exe)", Platform::Windows)]
+            {
                 let built = stub(platform).is_some();
                 *on &= built;
                 ui.add_enabled(built, Checkbox::new(on, name)).on_disabled_hover_text(tr!("The template of this platform was not built."));
@@ -1188,7 +1224,10 @@ impl Studio {
         let below = 78.0;
         let place = vec2(ui.available_width(), (ui.available_height() - below).max(120.0));
         ui.allocate_ui(place, |ui| {
-            ScrollArea::both().id_salt("canvas").auto_shrink(false).show(ui, |ui| self.look.canvas_ui(ui, time, self.cx.settings.grid, alone))
+            ScrollArea::both()
+                .id_salt("canvas")
+                .auto_shrink(false)
+                .show(ui, |ui| self.look.canvas_ui(ui, time, self.cx.settings.grid, alone))
         });
         self.absorb();
         ui.horizontal(|ui| {
@@ -1213,8 +1252,9 @@ impl Studio {
         let info = &mut self.document.project.info;
         let before = (info.admin, info.loader);
         check(ui, &mut info.admin, "Run patch with administrator rights").on_hover_text(tr!("UAC on Windows, pkexec on Linux."));
-        check(ui, &mut info.loader, "No window: run the script at once (loader)")
-            .on_hover_text(tr!("For a [Loader] module. The arguments of the patcher go to the program,\nand a message only appears if something fails."));
+        check(ui, &mut info.loader, "No window: run the script at once (loader)").on_hover_text(tr!(
+            "For a [Loader] module. The arguments of the patcher go to the program,\nand a message only appears if something fails."
+        ));
         if before != (info.admin, info.loader) {
             self.commit();
             self.changed()
@@ -1359,7 +1399,13 @@ impl eframe::App for Studio {
     fn raw_input_hook(&mut self, _: &Context, input: &mut RawInput) {
         if self.cx.picking() {
             let wanted = |e: &Event| {
-                matches!(e, Event::PointerGone | Event::WindowFocused(_) | Event::PointerButton { pressed: false, .. } | Event::Key { pressed: false, .. })
+                matches!(
+                    e,
+                    Event::PointerGone
+                        | Event::WindowFocused(_)
+                        | Event::PointerButton { pressed: false, .. }
+                        | Event::Key { pressed: false, .. }
+                )
             };
             input.events.retain(wanted);
             input.dropped_files.clear()

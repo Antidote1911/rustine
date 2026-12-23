@@ -124,8 +124,11 @@ impl Form<Module> for OffsetForm {
             });
             ui.horizontal(|ui| {
                 ui.label(tr!("Patchmode"));
-                let modes =
-                    [(AddrMode::File, "File Offset"), (AddrMode::Va, "Virtual Address (VA)"), (AddrMode::Rva, "Relative Virtual Address (RVA)")];
+                let modes = [
+                    (AddrMode::File, "File Offset"),
+                    (AddrMode::Va, "Virtual Address (VA)"),
+                    (AddrMode::Rva, "Relative Virtual Address (RVA)"),
+                ];
                 for (mode, name) in modes {
                     ui.radio_value(&mut self.m.mode, mode, tr!(name))
                         .on_hover_text(tr!("Addresses of a PE or ELF file, converted to file offsets by the patcher."));
@@ -515,11 +518,8 @@ pub struct TextToHex {
 }
 impl TextToHex {
     fn pattern(&self) -> String {
-        let bytes: Vec<u8> = if self.unicode {
-            self.text.encode_utf16().flat_map(u16::to_le_bytes).collect()
-        } else {
-            self.text.bytes().collect()
-        };
+        let bytes: Vec<u8> =
+            if self.unicode { self.text.encode_utf16().flat_map(u16::to_le_bytes).collect() } else { self.text.bytes().collect() };
         Pattern(bytes.into_iter().map(Some).collect()).to_string()
     }
 }

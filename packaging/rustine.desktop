@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Rustine
+Comment=An old-school patcher
+Comment[fr]=Un patcher à l'ancienne
+Exec=rustine %f
+Icon=rustine
+StartupWMClass=rustine
+Categories=Development;

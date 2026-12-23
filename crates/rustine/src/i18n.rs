@@ -666,6 +666,7 @@ pub const TEXTS: &[(&str, &str)] = &[
     ("Can not write patcher to disk!\n", "Impossible d'écrire le patch !\n"),
     ("Regular Expression", "Expression régulière"),
     ("Unicode", "Unicode"),
+    ("Manual", "Notice"),
     ("Patcher window", "Fenêtre du patch"),
     ("press the keys...", "appuyez sur les touches..."),
     ("no shortcut", "aucun raccourci"),

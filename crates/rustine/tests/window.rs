@@ -46,7 +46,7 @@ impl Bench {
     /// Le dernier, texte simple exclu : le dialogue du dessus.
     fn click(&mut self, name: &str) {
         let label = |n: &egui_kittest::Node| n.accesskit_node().role() == eframe::egui::Role::Label;
-        let Some(n) = self.h.query_all_by_label(name).filter(|n| !label(n)).next_back() else { panic!("pas de « {name} » : {}", self.shown()) };
+        let Some(n) = self.h.query_all_by_label(name).rfind(|n| !label(n)) else { panic!("pas de « {name} » : {}", self.shown()) };
         n.click();
         self.steps(8)
     }
@@ -136,11 +136,18 @@ fn modules() -> Vec<Module> {
             target: s("c.ini"),
             keep_time: true,
             try_used: true,
-            entries: vec![TextEntry { find: s("a+\nb"), replace: s("$0é"), regex: true, mode: TextMode::InsertAfter, ..Default::default() }],
+            entries: vec![TextEntry {
+                find: s("a+\nb"),
+                replace: s("$0é"),
+                regex: true,
+                mode: TextMode::InsertAfter,
+                ..Default::default()
+            }],
         }
         .into(),
         RegistryPatch { text: s("REGEDIT4\n\n[HKEY_CURRENT_USER\\A]\n\"b\"=\"c\"\n"), resolve_env: true, reg64: false }.into(),
-        RegistryPaths { reg64: false, entries: vec![RegistryPathEntry { variable: s("v"), key: s("HKCU\\x"), value: s("y"), trim: true }] }.into(),
+        RegistryPaths { reg64: false, entries: vec![RegistryPathEntry { variable: s("v"), key: s("HKCU\\x"), value: s("y"), trim: true }] }
+            .into(),
         RegistryCheck {
             key: s("HKCU\\x"),
             value: s("v"),
@@ -218,7 +225,14 @@ fn modules() -> Vec<Module> {
             contains: s("m.exe"),
             ask: false,
             entries: vec![
-                FolderEntry { from: FolderFrom::Registry, path: s("HKLM\\n"), value: s("o"), reg64: true, subfolder: s("p"), ..Default::default() },
+                FolderEntry {
+                    from: FolderFrom::Registry,
+                    path: s("HKLM\\n"),
+                    value: s("o"),
+                    reg64: true,
+                    subfolder: s("p"),
+                    ..Default::default()
+                },
                 FolderEntry { from: FolderFrom::Known, known: KnownFolder::Temp, ..Default::default() },
             ],
         }
@@ -276,7 +290,9 @@ fn every_new_module_opens_and_cancels() {
 fn script_list() {
     let all: Vec<Module> = ["a", "b", "c"].map(|t| LogMessage { text: s(t), ..Default::default() }.into()).into();
     let mut b = Bench::new(&Project { modules: all.clone(), ..Default::default() });
-    let order = |b: &Bench| b.project().modules.iter().map(|m| if let Module::LogMessage(l) = m { l.text.clone() } else { s("?") }).collect::<String>();
+    let order = |b: &Bench| {
+        b.project().modules.iter().map(|m| if let Module::LogMessage(l) = m { l.text.clone() } else { s("?") }).collect::<String>()
+    };
     let row = |b: &Bench, i: usize| b.h.get_all_by_role(eframe::egui::Role::ListItem).nth(i).unwrap().rect();
     b.keys(Modifiers::ALT, Key::ArrowDown);
     assert_eq!((order(&b), b.studio().row), (s("bac"), Some(1)));

@@ -741,7 +741,10 @@ pub fn color_button(ui: &mut Ui, name: &str, c: &mut u32, auto: Option<u32>) -> 
     let mut r = ui.add(Button::new(text).min_size(vec2(if auto.is_some() { 54.0 } else { ui.available_width() }, 24.0)));
     r.widget_info(|| WidgetInfo::labeled(Role::Button, true, name));
     if !automatic {
-        let at = Rect::from_min_size(r.rect.min + vec2(5.0, 4.0), vec2(if auto.is_some() { r.rect.width() - 10.0 } else { 18.0 }, r.rect.height() - 8.0));
+        let at = Rect::from_min_size(
+            r.rect.min + vec2(5.0, 4.0),
+            vec2(if auto.is_some() { r.rect.width() - 10.0 } else { 18.0 }, r.rect.height() - 8.0),
+        );
         ui.painter().rect(at, 2.0, color32(*c), Stroke::new(1.0, Color32::from_gray(120)), StrokeKind::Inside);
     }
     let before = *c;

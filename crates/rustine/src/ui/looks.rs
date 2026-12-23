@@ -96,7 +96,8 @@ impl Form<(Skin, Option<Layer>)> for LayersForm {
                 });
                 ui.horizontal(|ui| {
                     // les boutons restent devant
-                    let to = [(tr!("Move up"), (i > 1).then(|| i - 1)), (tr!("Move down"), (i > 0 && i + 1 < self.rows.len()).then_some(i + 1))];
+                    let to =
+                        [(tr!("Move up"), (i > 1).then(|| i - 1)), (tr!("Move down"), (i > 0 && i + 1 < self.rows.len()).then_some(i + 1))];
                     for (name, to) in to {
                         if ui.add_enabled(to.is_some(), Button::new(name)).clicked()
                             && let Some(to) = to
@@ -243,13 +244,16 @@ impl Form<Skin> for ButtonsForm {
                 ui.push_id(i, |ui| ui.label(name));
                 let a = s.action_mut(i);
                 ui.add_sized([120.0, 20.0], TextEdit::singleline(&mut a.label).hint_text(name).char_limit(40));
-                ComboBox::from_id_salt(("icon", i)).width(44.0).selected_text(&a.icon).show_ui(ui, |ui| {
-                    for icon in ICONS {
-                        ui.selectable_value(&mut a.icon, icon.into(), icon);
-                    }
-                })
-                .response
-                .accessible_name(format!("{name} {}", tr!("Icon")));
+                ComboBox::from_id_salt(("icon", i))
+                    .width(44.0)
+                    .selected_text(&a.icon)
+                    .show_ui(ui, |ui| {
+                        for icon in ICONS {
+                            ui.selectable_value(&mut a.icon, icon.into(), icon);
+                        }
+                    })
+                    .response
+                    .accessible_name(format!("{name} {}", tr!("Icon")));
                 color_button(ui, &format!("{name} {}", tr!("Color")), &mut a.color, Some(accent));
                 ui.checkbox(&mut a.solid, "").accessible_name(format!("{name} {}", tr!("Solid")));
                 auto_size(ui, &mut a.width, 1200, format!("{name} {}", tr!("Width")));
@@ -517,7 +521,9 @@ impl Gallery {
                 "retro" => !c.skin.modern,
                 other => other.strip_prefix("tag:") == Some(tag),
             };
-            group && (!self.favorites || cx.settings.favorites.contains(&c.key)) && format!("{} {tag}", c.name).to_lowercase().contains(&wanted)
+            group
+                && (!self.favorites || cx.settings.favorites.contains(&c.key))
+                && format!("{} {tag}", c.name).to_lowercase().contains(&wanted)
         };
         self.cards.iter().enumerate().filter(|(_, c)| fits(c)).map(|(i, _)| i).collect()
     }

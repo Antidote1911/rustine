@@ -132,7 +132,10 @@ impl Form<()> for ShortcutsForm {
     fn ui(&mut self, ui: &mut Ui, _: &mut Cx) {
         if let Some(i) = self.waiting {
             let pressed = ui.input_mut(|input| {
-                let at = input.events.iter().position(|e| matches!(e, Event::Key { pressed: true, .. } | Event::Copy | Event::Cut | Event::Paste(_)))?;
+                let at = input
+                    .events
+                    .iter()
+                    .position(|e| matches!(e, Event::Key { pressed: true, .. } | Event::Copy | Event::Cut | Event::Paste(_)))?;
                 let modifiers = input.modifiers;
                 let simple = |key| Some((key, Modifiers::COMMAND));
                 match input.events.remove(at) {

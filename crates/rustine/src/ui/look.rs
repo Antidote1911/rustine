@@ -295,7 +295,8 @@ impl Look {
         row(ui, "Size", |ui| {
             let a = ui.add(DragValue::new(&mut w).range(MIN_WIDTH..=MAX_WIDTH).update_while_editing(false));
             ui.label("×");
-            let b = ui.add(DragValue::new(&mut h).range(MIN_HEIGHT..=MAX_HEIGHT).update_while_editing(false)).accessible_name(tr!("Height"));
+            let b =
+                ui.add(DragValue::new(&mut h).range(MIN_HEIGHT..=MAX_HEIGHT).update_while_editing(false)).accessible_name(tr!("Height"));
             if a.changed() || b.changed() {
                 *s = s.resized(w, h);
                 *key = "size".into()

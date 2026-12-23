@@ -10,18 +10,20 @@ Usage : ./build.sh [action...]
   test       compile puis lance tous les tests
   run        compile puis ouvre Rustine
   install    compile puis installe dans ~/.local (ou PREFIX=/usr/local)
+  windows    compile aussi le studio pour Windows, dans dist/
   stubs      seulement les modèles de patchs
   --linux    sans le modèle Windows (MinGW-w64 inutile)
   --help     cette aide
 T
 }
 
-test=0 run=0 install=0 stubs=0 windows=1
+exe=0 test=0 run=0 install=0 stubs=0 windows=1
 for a in "$@"; do
     case $a in
         test) test=1 ;;
         run) run=1 ;;
         install) install=1 ;;
+        windows) exe=1 ;;
         stubs) stubs=1 ;;
         --linux) windows=0 ;;
         -h | --help) usage; exit ;;
@@ -47,6 +49,11 @@ fi
 [ $stubs = 1 ] && exit
 
 cargo build --quiet --locked --release -p rustine
+if [ $exe = 1 ]; then
+    CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="-C target-feature=+crt-static" cargo build --quiet --locked --release -p rustine --target $mingw
+    install -D target/$mingw/release/rustine.exe dist/rustine.exe
+    echo "Prêt : $PWD/dist/rustine.exe"
+fi
 if [ $test = 1 ]; then tests/run.sh; fi
 if [ $install = 1 ]; then
     prefix=${PREFIX:-$HOME/.local}

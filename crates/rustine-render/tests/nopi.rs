@@ -111,7 +111,7 @@ fn same_pixels() {
         bad += usize::from(worst > 1 || n > 200)
     };
     let times = || [0.0, 0.37, 5.2, 61.9, 4000.5].map(Frame);
-    for i in 0..PRESET_NAMES.len() {
+    for (i, preset) in PRESET_NAMES.iter().enumerate() {
         let s = Skin::preset(i);
         let b = |k: i32| {
             let b = &s.buttons;
@@ -126,7 +126,7 @@ fn same_pixels() {
         script.extend([click(2), Frame(9.1), Click(w / 2, h / 2 + 30), click(0), Frame(9.2), Frame(10.4), Disable(true), Frame(10.5)]);
         script.extend((0..4).flat_map(|l| [Language(l), Frame(11.0)]));
         script.extend([Progress(0.4), Frame(12.0)]);
-        check(PRESET_NAMES[i], info(s), &script)
+        check(preset, info(s), &script)
     }
     for (i, name) in EFFECT_NAMES.iter().enumerate() {
         for modern in [false, true] {

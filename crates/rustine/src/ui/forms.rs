@@ -232,8 +232,7 @@ impl Form<RegistryPathEntry> for PathEntryForm {
         row(ui, "Registry Key", |ui| hinted(ui, &mut e.key, KEY_HINT));
         row(ui, "Name of Registry Value", |ui| text(ui, &mut e.value))
             .on_hover_text(tr!("enter here the name of the value.\nenter nothing to read the default value."));
-        check(ui, &mut e.trim, "Trim to path")
-            .on_hover_text(tr!("Received path will be trimmed\nC:\\Folder\\File.exe  ->  C:\\Folder"));
+        check(ui, &mut e.trim, "Trim to path").on_hover_text(tr!("Received path will be trimmed\nC:\\Folder\\File.exe  ->  C:\\Folder"));
     }
     fn check(&mut self, _: &mut Cx) -> Check<RegistryPathEntry> {
         let e = &self.0;
@@ -686,13 +685,10 @@ impl Form<Module> for FileForm {
         });
         let free = self.place.to == Destination::Path;
         ui.add_enabled_ui(free, |ui| {
-            check(ui, &mut m.select_path, "select exportpath")
-                .on_hover_text(tr!("...let the user of the patcher choose the exportpath"))
+            check(ui, &mut m.select_path, "select exportpath").on_hover_text(tr!("...let the user of the patcher choose the exportpath"))
         });
         // le sélecteur demande déjà
-        ui.add_enabled_ui(!(free && m.select_path), |ui| {
-            row(ui, "If the file exists", |ui| exists_choice(ui, &mut self.rule, false))
-        });
+        ui.add_enabled_ui(!(free && m.select_path), |ui| row(ui, "If the file exists", |ui| exists_choice(ui, &mut self.rule, false)));
     }
     fn check(&mut self, _: &mut Cx) -> Check<Module> {
         let place = &self.place;
@@ -1173,7 +1169,8 @@ impl Form<Module> for LoaderForm {
             "The program is started, then changed in memory: its file stays untouched. For a loader without a window, see the options under the patcher window.",
         );
         if ui.button(tr!("compare files")).clicked() {
-            self.compare = Some(Dialog::new(LoaderCompare { original: FileField::path(""), patched: FileField::path(""), ..Default::default() }))
+            self.compare =
+                Some(Dialog::new(LoaderCompare { original: FileField::path(""), patched: FileField::path(""), ..Default::default() }))
         }
         if let Some(found) = child(&mut self.compare, ui.ctx(), cx) {
             self.list.append(found)

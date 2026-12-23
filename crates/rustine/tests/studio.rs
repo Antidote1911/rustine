@@ -140,7 +140,7 @@ fn translations() {
             }
         }
     }
-    let literal = regex::Regex::new(r#"(tr!\(|row\(ui, |group\((?:ui|&mut ui\[.\]), |check\((?:ui|u), [^,]+, |note\(\s*ui,\s*|bad\(|label\(|button\()"((?:[^"\\]|\\.)*)""#).unwrap();
+    let literal = regex::Regex::new(r#"(\btr!\(|row\(ui, |group\((?:ui|&mut ui\[.\]), |check\((?:ui|u), [^,]+, |note\(\s*ui,\s*|bad\(|label\(|button\()"((?:[^"\\]|\\.)*)""#).unwrap();
     let plain = |s: &str| s.replace("\\n", "\n").replace("\\\"", "\"").replace("\\\\", "\\");
     let names = ["OpenType", "Linux", "Windows", "PNG", "URL", "X", "Y", "...", "CRC32", "MD5"];
     let missing: Vec<String> = literal
@@ -153,6 +153,27 @@ fn translations() {
     let core = [rustine_core::model::MODULE_TITLES, &rustine_core::model::KNOWN_FOLDER_NAMES, &rustine_core::skin::EFFECT_NAMES].concat();
     let fields = ["Application", "Patcher Caption", "Author", "Release Date", "Release Info", "Scrolltext", "About Box Message"];
     let versions: Vec<&str> = rustine_core::model::WINDOWS_VERSIONS.iter().map(|v| v.0).collect();
-    let idle: Vec<_> = keys.iter().filter(|k| !code.contains(&format!("{k:?}")) && !core.contains(k) && !fields.contains(k) && !versions.contains(k)).collect();
+    let idle: Vec<_> = keys
+        .iter()
+        .filter(|k| !code.contains(&format!("{k:?}")) && !core.contains(k) && !fields.contains(k) && !versions.contains(k))
+        .collect();
     assert!(idle.is_empty(), "jamais utilisées : {idle:#?}")
+}
+
+/// Les quinze projets de la notice s'ouvrent, et aucun n'a d'erreur.
+#[test]
+fn manual_projects() {
+    let page = include_str!("../../../docs/manual.html");
+    let json = page.split_once("id=\"projects\">").unwrap().1.split_once("</script>").unwrap().0;
+    let all: serde_json::Map<String, serde_json::Value> = serde_json::from_str(json).unwrap();
+    assert_eq!(all.len(), 15);
+    let dir = tempfile::tempdir().unwrap();
+    for (name, project) in all {
+        let p = dir.path().join(format!("{name}.nopi"));
+        std::fs::write(&p, project.to_string()).unwrap();
+        let read = read_project(&p).unwrap();
+        assert_eq!(read.modules.len(), project["modules"].as_array().unwrap().len(), "{name}");
+        let r = rustine::review::review(&read, true, true);
+        assert!(r.errors.is_empty(), "{name} : {:?}", r.errors)
+    }
 }
