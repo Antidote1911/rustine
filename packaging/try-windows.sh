@@ -17,12 +17,18 @@ cat > p.nopi <<'J'
 {"format":"nopi","version":1,"info":{},"modules":[
 {"module":"searchReplace","target":"cible.bin","entries":[{"search":"44 ?? 46","replace":"58 ?? 5A","match":0}]},
 {"module":"attachedFile","path":"sous/é.txt","data":"b2s="},
-{"module":"windowsCheck"},
+{"module":"windowsCheck"}]}
+J
+# À part : le registre n'est pas restauré, et Restaurer le signale par un échec.
+cat > r.nopi <<'J'
+{"format":"nopi","version":1,"info":{},"modules":[
 {"module":"registryPatch","text":"REGEDIT4\n\n[HKEY_CURRENT_USER\\Software\\RustineEssai]\n\"a\"=\"b\"\n"}]}
 J
 "$rustine" --protect --build-windows patch.exe p.nopi | sha256sum --check --quiet && ok "patch signé créé"
 ./patch.exe /silent /log log.txt || { cat log.txt; exit 1; }
 [ "$(cat cible.bin)" = abcXEZ ] && [ "$(cat sous/é.txt)" = ok ] && ok "patch appliqué"
+"$rustine" --build-windows registre.exe r.nopi
+./registre.exe /silent
 reg query 'HKCU\Software\RustineEssai' /v a | grep -q REG_SZ && ok "registre"
 reg delete 'HKCU\Software\RustineEssai' /f > /dev/null
 ./patch.exe /silent /restore /log log.txt || { cat log.txt; exit 1; }
