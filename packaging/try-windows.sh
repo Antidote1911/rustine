@@ -7,7 +7,7 @@ setup=$PWD/$(echo dist/*-setup.exe) zip=$(echo dist/*-portable.zip)
 work=$(mktemp -d)
 ok() { echo "ok   $1"; }
 
-unzip -q "$zip" -d "$work"
+/c/Windows/System32/tar.exe -xf "$(cygpath -w "$zip")" -C "$(cygpath -w "$work")"
 cd "$work"
 rustine=$work/Rustine/rustine.exe
 "$rustine" --version | grep -q '^rustine ' && ok "version portable"
