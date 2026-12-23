@@ -249,3 +249,36 @@ fn projects() {
         assert_eq!(json::skin_from_json(&json::skin_to_json(&s)), Some(s))
     }
 }
+
+#[test]
+fn jumps_follow_their_target() {
+    let log = |t: &str| -> Module { LogMessage { text: t.into(), ..Default::default() }.into() };
+    let back = Event { when: EventWhen::Any, stop: false, steps: 2, backward: true };
+    let end = Event { when: EventWhen::Fails, stop: false, steps: 9, backward: false };
+    let mut m: Vec<Module> = vec![log("a"), log("b"), end.into(), back.into(), Event::default().into()];
+    let to = |m: &[Module], i: usize| match &m[i] {
+        Module::Event(e) => event_destination(e, i, m.len()),
+        _ => panic!("pas un événement"),
+    };
+    let targets = jump_targets(&m);
+    assert_eq!(targets, [None, None, Some(5), Some(1), None]);
+    m.insert(1, log("new")); // inséré avant la cible
+    keep_jumps(&mut m, &targets, &[Some(0), None, Some(1), Some(2), Some(3), Some(4)]);
+    assert_eq!((to(&m, 4), to(&m, 3)), (2, 6));
+    assert!(matches!(&m[5], Module::Event(e) if e.stop));
+    let targets = jump_targets(&m);
+    m[..5].rotate_right(1); // l'événement passe devant sa cible
+    keep_jumps(&mut m, &targets, &[Some(4), Some(0), Some(1), Some(2), Some(3), Some(5)]);
+    assert_eq!((to(&m, 0), to(&m, 4)), (3, 6));
+    assert!(matches!(&m[0], Module::Event(e) if !e.backward));
+    let targets = jump_targets(&m);
+    m.remove(3); // cible enlevée : le module suivant
+    keep_jumps(&mut m, &targets, &[Some(0), Some(1), Some(2), Some(4), Some(5)]);
+    assert_eq!(to(&m, 0), 3);
+    // cible enlevée, et plus rien après elle que l'événement
+    let mut m: Vec<Module> = vec![log("a"), Event { when: EventWhen::Any, stop: false, steps: 1, backward: true }.into()];
+    let targets = jump_targets(&m);
+    m.remove(0);
+    keep_jumps(&mut m, &targets, &[Some(1)]);
+    assert_eq!(to(&m, 0), 1)
+}

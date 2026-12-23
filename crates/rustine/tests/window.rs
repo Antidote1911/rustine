@@ -321,6 +321,39 @@ fn script_list() {
 }
 
 #[test]
+fn jumps_follow_their_target() {
+    let log = |t: &str| -> Module { LogMessage { text: s(t), ..Default::default() }.into() };
+    let jump = rustine_core::model::Event { when: EventWhen::Any, stop: false, steps: 1, backward: true };
+    let mut b = Bench::new(&Project { modules: vec![log("a"), jump.into(), log("c")], ..Default::default() });
+    // la place de l'événement, et le texte du module visé
+    let aim = |b: &Bench| {
+        let all = &b.project().modules;
+        all.iter().enumerate().find_map(|(i, m)| {
+            let Module::Event(e) = m else { return None };
+            match all.get(event_destination(e, i, all.len())) {
+                Some(Module::LogMessage(l)) => Some((i, l.text.clone())),
+                _ => Some((i, s("fin"))),
+            }
+        })
+    };
+    b.h.state_mut().row = Some(1);
+    b.steps(1);
+    b.keys(Modifiers::ALT, Key::ArrowDown);
+    assert_eq!(aim(&b), Some((2, s("a"))), "déplacé, il vise le même module");
+    b.h.state_mut().row = Some(0);
+    b.steps(1);
+    b.key(Key::Enter); // un module ajouté avant la cible
+    b.key(Key::Escape);
+    b.click("Add");
+    b.click("[Log Message]");
+    assert_eq!(aim(&b), Some((3, s("a"))));
+    b.click("Remove 1");
+    assert_eq!(aim(&b).map(|a| a.0), Some(2), "cible enlevée : le module suivant");
+    let Module::Event(e) = &b.project().modules[2] else { panic!() };
+    assert_eq!((e.steps, e.backward), (2, true))
+}
+
+#[test]
 fn canvas_editing() {
     let mut b = Bench::new(&Project::default());
     let first = b.project().info.skin.clone();

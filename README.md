@@ -49,7 +49,7 @@ The tests use Wine, upx and xvfb when they are present.
 
 Everything is in one window:
 
-- **Patch Script**: the modules, in the order they run. Double-click to edit, drag to move, trash to remove, Ctrl+Z to undo.
+- **Patch Script**: the modules, in the order they run. Double-click to edit, drag to move, trash to remove, Ctrl+Z to undo. An arrow in the margin shows each jump of an *Event*.
 - **Center**: the patch window, edited in place. **Look**: its appearance.
 - **Output**: music, icon, platforms, protection and compression.
 - **Checks**: what prevents the patch from being created, updated live (double-click: edit the module), and the created patches.
@@ -111,7 +111,7 @@ Known limits: this is **detection**, not prevention. It holds up against a hex e
 | Set Folder | finds a folder (path, system folder, registry, question) and keeps it in a variable |
 | File Check | existence, write access, size, CRC32, MD5, signature |
 | Registry Patch / Check / Get Registry Paths | registry, Windows only |
-| Event | depending on the result of the previous module: stop, or jump forward / backward |
+| Event | depending on the result of the previous module: stop, or go to another module; the jump follows its target when the list changes |
 | Delete File, Move File | deletes, renames or moves a file |
 | File Time | copies the dates of one file to another |
 | Find Next File | puts one file after another in a variable; with *Event*, a loop |

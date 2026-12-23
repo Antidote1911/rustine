@@ -49,7 +49,7 @@ Les tests utilisent Wine, upx et xvfb s'ils sont présents.
 
 Tout est visible dans une seule fenêtre :
 
-- **Script du patch** : les modules, dans l'ordre d'exécution ; double-clic pour modifier, glisser pour déplacer, corbeille pour enlever, Ctrl+Z pour annuler.
+- **Script du patch** : les modules, dans l'ordre d'exécution ; double-clic pour modifier, glisser pour déplacer, corbeille pour enlever, Ctrl+Z pour annuler. Une flèche dans la marge montre chaque saut d'un *Event*.
 - **Au centre** : la fenêtre du patch, modifiable sur place. **Apparence** : son aspect.
 - **Sortie** : musique, icône, plateformes, protection et compression.
 - **Vérifications** : ce qui empêche de créer le patch, mis à jour en direct (double-clic : modifier le module), et les patchs créés.
@@ -111,7 +111,7 @@ Limites, assumées : c'est de la **détection**, pas de l'impossibilité. Solide
 | Set Folder | cherche un dossier (chemin, dossier du système, registre, question) et le garde dans une variable |
 | File Check | existence, écriture, taille, CRC32, MD5, signature |
 | Registry Patch / Check / Get Registry Paths | registre, Windows seulement |
-| Event | selon le résultat du module précédent : arrêter, ou sauter en avant / en arrière |
+| Event | selon le résultat du module précédent : arrêter, ou aller à un autre module ; le saut suit sa cible quand la liste change |
 | Delete File, Move File | supprime, renomme ou déplace un fichier |
 | File Time | copie les dates d'un fichier sur un autre |
 | Find Next File | donne un fichier après l'autre dans une variable ; avec *Event*, une boucle |

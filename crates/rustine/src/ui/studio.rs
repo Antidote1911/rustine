@@ -15,7 +15,7 @@ use crate::review::{Review, description, review};
 use crate::settings::Folders;
 use eframe::egui::*;
 use rustine_core::json::{module_from_json, module_to_json};
-use rustine_core::model::{AttachedFile, MODULE_TITLES, Module, Project};
+use rustine_core::model::{AttachedFile, EventWhen, MODULE_TITLES, Module, Project, jump_targets, keep_jumps};
 use rustine_core::skin::{LOGO, PRESET_NAMES, Pixels, Skin, block, pack_image};
 use rustine_core::{messages, paths, payload};
 use std::path::{Path, PathBuf};
@@ -39,6 +39,47 @@ type Open = Box<dyn FnMut(&mut Studio, &Context) -> bool>;
 
 /// Action d'une ligne, faite une fois la liste dessinée.
 type Act = Box<dyn FnOnce(&mut Studio)>;
+
+/// Un saut d'[Event], dessiné dans la marge du script.
+struct Jump {
+    from: usize,
+    /// Le nombre de modules : la fin du patch.
+    to: usize,
+    /// 0 : contre le texte.
+    lane: usize,
+    when: EventWhen,
+}
+const LANE: f32 = 7.0;
+
+/// Un couloir par saut : les plus courts contre le texte, pour croiser le moins possible. Rend aussi le nombre de couloirs.
+fn jumps(modules: &[Module]) -> (Vec<Jump>, usize) {
+    let targets = jump_targets(modules);
+    let mut all: Vec<Jump> = Vec::new();
+    for (from, m) in modules.iter().enumerate() {
+        if let (Module::Event(e), Some(to)) = (m, targets[from])
+            && to != from
+        {
+            all.push(Jump { from, to, lane: 0, when: e.when })
+        }
+    }
+    let span = |j: &Jump| (j.from.min(j.to), j.from.max(j.to));
+    all.sort_by_key(|j| span(j).1 - span(j).0);
+    for k in 0..all.len() {
+        let (low, high) = span(&all[k]);
+        let taken = |lane: usize| all[..k].iter().any(|o| o.lane == lane && span(o).0 <= high && low <= span(o).1);
+        all[k].lane = (0..5).find(|&lane| !taken(lane)).unwrap_or(5) // au-delà, ils se partagent le dernier
+    }
+    let lanes = all.iter().map(|j| j.lane + 1).max().unwrap_or(0);
+    (all, lanes)
+}
+
+/// Change la liste sans dérouter les sauts : `edit` fait subir le même sort aux modules et à leurs places d'origine.
+fn reorder(modules: &mut Vec<Module>, edit: impl FnOnce(&mut Vec<Module>, &mut Vec<Option<usize>>)) {
+    let targets = jump_targets(modules);
+    let mut origin: Vec<_> = (0..modules.len()).map(Some).collect();
+    edit(modules, &mut origin);
+    keep_jumps(modules, &targets, &origin)
+}
 
 pub struct Studio {
     pub cx: Cx,
@@ -489,14 +530,17 @@ impl Studio {
 
     fn insert(&mut self, m: Module) {
         let at = self.row.map_or(0, |r| r + 1);
-        self.document.project.modules.insert(at, m);
+        reorder(&mut self.document.project.modules, |all, origin| {
+            all.insert(at, m);
+            origin.insert(at, None)
+        });
         self.row = Some(at);
         self.changed()
     }
     fn edit(&mut self, i: usize) {
         let p = &self.document.project;
         let Some(m) = p.modules.get(i) else { return };
-        let dialog = forms::module_dialog(m, p);
+        let dialog = forms::module_dialog(m, p, i);
         self.row = Some(i);
         self.show(dialog, move |s, m| {
             s.document.project.modules[i] = m;
@@ -505,7 +549,10 @@ impl Studio {
     }
     fn remove(&mut self, i: usize) {
         if i < self.document.project.modules.len() {
-            self.document.project.modules.remove(i);
+            reorder(&mut self.document.project.modules, |all, origin| {
+                all.remove(i);
+                origin.remove(i);
+            });
             self.row = self.row.map(|r| if i < r { r - 1 } else { r }); // la ligne choisie le reste
             self.changed()
         }
@@ -513,8 +560,12 @@ impl Studio {
     fn move_module(&mut self, from: usize, to: usize) {
         let all = &mut self.document.project.modules;
         if from < all.len() && to < all.len() && from != to {
-            let m = all.remove(from);
-            all.insert(to, m);
+            reorder(all, |all, origin| {
+                let m = all.remove(from);
+                all.insert(to, m);
+                let o = origin.remove(from);
+                origin.insert(to, o)
+            });
             self.row = Some(to);
             self.changed()
         }
@@ -1001,6 +1052,8 @@ impl Studio {
         let height = ui.available_height();
         let mut act: Option<Act> = None;
         let mut menu = false;
+        let (jumps, lanes) = jumps(&self.document.project.modules);
+        let margin = if lanes == 0 { 0.0 } else { 10.0 + lanes as f32 * LANE };
         Frame::new().fill(ui.visuals().extreme_bg_color).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             ScrollArea::vertical().id_salt("script").auto_shrink(false).max_height(height).show_rows(ui, ROW, count, |ui, rows| {
@@ -1019,7 +1072,7 @@ impl Studio {
                         p.rect_filled(r, 0.0, v.faint_bg_color);
                     }
                     p.hline(r.x_range(), r.bottom(), v.widgets.noninteractive.bg_stroke);
-                    let mut x = r.left() + 6.0;
+                    let mut x = r.left() + margin + 6.0;
                     if let Some(mark) = self.problem_of(i) {
                         let color = if mark == "✖" { v.error_fg_color } else { v.warn_fg_color };
                         p.text(pos2(x, r.top() + 12.0), Align2::LEFT_CENTER, mark, FontId::proportional(13.0), color);
@@ -1031,7 +1084,38 @@ impl Studio {
                         p.galley(pos2(x, y), p.layout_job(job), color);
                     };
                     line(format!("{}  {name}", i + 1), r.top() + 4.0, FontId::proportional(13.5), v.strong_text_color(), x);
-                    line(about.clone(), r.top() + 22.0, FontId::proportional(12.0), v.weak_text_color(), r.left() + 22.0);
+                    line(about.clone(), r.top() + 22.0, FontId::proportional(12.0), v.weak_text_color(), r.left() + margin + 22.0);
+                    // Les sauts : un trait par couloir, du départ (sous le milieu de la ligne) à la flèche (au-dessus).
+                    let edge = r.left() + margin;
+                    for j in jumps.iter().filter(|j| (j.from.min(j.to)..=j.from.max(j.to)).contains(&i)) {
+                        let color = match j.when {
+                            EventWhen::Fails => Color32::from_rgb(0xD8, 0x57, 0x4F),
+                            EventWhen::Succeeds => Color32::from_rgb(0x3F, 0xA3, 0x5B),
+                            EventWhen::Any => Color32::from_rgb(0x2F, 0xA8, 0xC8),
+                        };
+                        let stroke = Stroke::new(1.5, color);
+                        let x = edge - 7.5 - j.lane as f32 * LANE;
+                        let down = j.to > j.from;
+                        let head = |tip: Pos2, back: Vec2, side: Vec2| {
+                            p.add(Shape::convex_polygon(vec![tip, tip + back + side, tip + back - side], color, Stroke::NONE));
+                        };
+                        if i == j.from {
+                            let y = r.center().y + 5.0;
+                            p.line_segment([pos2(edge, y), pos2(x, y)], stroke);
+                            p.line_segment([pos2(x, y), pos2(x, if down { r.bottom() } else { r.top() })], stroke);
+                            p.circle_filled(pos2(edge - 1.0, y), 2.0, color);
+                        } else if i == j.to {
+                            let y = r.center().y - 5.0;
+                            p.line_segment([pos2(x, if down { r.top() } else { r.bottom() }), pos2(x, y)], stroke);
+                            p.line_segment([pos2(x, y), pos2(edge - 4.0, y)], stroke);
+                            head(pos2(edge, y), vec2(-5.0, 0.0), vec2(0.0, 3.5))
+                        } else {
+                            p.vline(x, r.y_range(), stroke);
+                        }
+                        if i + 1 == count && j.to >= count {
+                            head(pos2(x, r.bottom()), vec2(0.0, -5.0), vec2(3.5, 0.0)) // vers la fin du patch : la flèche sort par le bas
+                        }
+                    }
                     let bin = Rect::from_center_size(pos2(r.right() - 17.0, r.center().y), Vec2::splat(24.0));
                     let trash = ui.interact(bin, row.id.with("trash"), Sense::click()).on_hover_text(tr!("Remove"));
                     trash.widget_info(|| WidgetInfo::labeled(Role::Button, true, format!("{} {}", tr!("Remove"), i + 1)));

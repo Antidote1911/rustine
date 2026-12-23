@@ -29,8 +29,8 @@ fn variable(s: &str) -> String {
     s.replace('%', "").trim().into()
 }
 
-/// Le dialogue d'un module ; `project` propose les cibles et les dossiers des autres modules.
-pub fn module_dialog(m: &Module, project: &Project) -> Dialog<Module> {
+/// Le dialogue d'un module ; `project` propose les cibles et les dossiers des autres modules, `index` est sa place.
+pub fn module_dialog(m: &Module, project: &Project, index: usize) -> Dialog<Module> {
     let m = m.clone();
     match m {
         Module::RegistryPaths(m) => Dialog::new(PathsForm::new(m)),
@@ -42,7 +42,7 @@ pub fn module_dialog(m: &Module, project: &Project) -> Dialog<Module> {
         Module::FileCheck(m) => Dialog::new(FileCheckForm::new(m)),
         Module::AttachedFile(m) => Dialog::new(FileForm::new(m, project)),
         Module::AttachedFolder(m) => Dialog::new(FolderForm::new(m, project)),
-        Module::Event(m) => Dialog::new(EventForm(m)),
+        Module::Event(m) => Dialog::new(EventForm::new(m, project, index)),
         Module::DeleteFile(m) => Dialog::new(DeleteForm(FileField::name(&m.target))),
         Module::MoveFile(m) => Dialog::new(MoveForm(FileField::name(&m.source), m)),
         Module::FileTime(mut m) => {
@@ -915,7 +915,7 @@ impl Form<Module> for FindForm {
         row(ui, "Variable", |ui| text(ui, &mut m.variable));
         note(
             ui,
-            "Each time this module runs, the variable receives the next file. It fails when there are no more files. To patch them all:\n1. [Find Next File]\n2. [Event] if it fails: go to the end\n3. a patch whose target is %found_file%\n4. [Event] any result: 3 steps backward",
+            "Each time this module runs, the variable receives the next file. It fails when there are no more files. To patch them all:\n1. [Find Next File]\n2. [Event] if it fails: go to the end\n3. a patch whose target is %found_file%\n4. [Event] any result: go to 1",
         )
     }
     fn check(&mut self, _: &mut Cx) -> Check<Module> {
@@ -939,7 +939,27 @@ impl Form<Module> for LogForm {
     }
 }
 
-struct EventForm(Event);
+/// La cible est un module : le studio recompte les pas quand la liste change.
+struct EventForm {
+    m: Event,
+    at: usize,
+    to: usize,
+    targets: Vec<(usize, String)>,
+}
+impl EventForm {
+    fn new(m: Event, project: &Project, at: usize) -> Self {
+        let count = project.modules.len();
+        let name = |i: usize| {
+            let about = crate::review::description(project, i);
+            format!("{}  {}  {}", i + 1, tr!(project.modules[i].title()), about.split_whitespace().collect::<Vec<_>>().join(" "))
+        };
+        let mut targets: Vec<_> = (0..count).filter(|&i| i != at).map(|i| (i, name(i))).collect();
+        targets.push((count, tr!("the end of the patch").into()));
+        let to = if m.stop { (at + 1).min(count) } else { event_destination(&m, at, count) };
+        let to = if to == at { count } else { to };
+        Self { m, at, to, targets }
+    }
+}
 impl Form<Module> for EventForm {
     fn title(&self) -> String {
         tr!("Event").into()
@@ -948,20 +968,29 @@ impl Form<Module> for EventForm {
         440.0
     }
     fn ui(&mut self, ui: &mut Ui, _: &mut Cx) {
-        let m = &mut self.0;
+        let m = &mut self.m;
         const WHEN: [(EventWhen, &str); 3] =
             [(EventWhen::Fails, "fails"), (EventWhen::Succeeds, "succeeds"), (EventWhen::Any, "any result")];
         row(ui, "if last module", |ui| choice(ui, "when", &mut m.when, &WHEN));
         ui.radio_value(&mut m.stop, true, tr!("stop patching"));
         ui.horizontal(|ui| {
-            ui.radio_value(&mut m.stop, false, tr!("make"));
-            spin(ui, &mut m.steps, 1..=10000, "").on_hover_text(tr!("counted from this event: 1 step forward is the next module"));
-            ui.label(tr!("steps"));
-            choice(ui, "direction", &mut m.backward, &[(false, "forward"), (true, "backward")])
+            ui.radio_value(&mut m.stop, false, tr!("go to"));
+            let shown = self.targets.iter().find(|t| t.0 == self.to).map_or("", |t| &*t.1);
+            ui.add_enabled_ui(!m.stop, |ui| {
+                ComboBox::from_id_salt("target").selected_text(shown).width(ui.available_width()).truncate().show_ui(ui, |ui| {
+                    for (i, name) in &self.targets {
+                        ui.selectable_value(&mut self.to, *i, name);
+                    }
+                })
+            })
         });
     }
     fn check(&mut self, _: &mut Cx) -> Check<Module> {
-        Check::Done(self.0.clone().into())
+        let mut m = self.m.clone();
+        if !m.stop {
+            set_jump(&mut m, self.at, self.to)
+        }
+        Check::Done(m.into())
     }
 }
 

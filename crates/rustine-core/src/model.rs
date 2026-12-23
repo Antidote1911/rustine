@@ -413,3 +413,35 @@ pub fn event_destination(e: &Event, at: usize, count: usize) -> usize {
         at.saturating_add(e.steps as usize).min(count)
     }
 }
+
+/// Les sauts tiennent à leur cible, pas à un nombre de pas : avant de changer la liste on note où mène chaque
+/// événement, puis [`keep_jumps`] recompte les pas. `None` : le module ne saute pas.
+pub fn jump_targets(modules: &[Module]) -> Vec<Option<usize>> {
+    let at = |(i, m): (usize, &Module)| match m {
+        Module::Event(e) if !e.stop => Some(event_destination(e, i, modules.len())),
+        _ => None,
+    };
+    modules.iter().enumerate().map(at).collect()
+}
+
+pub fn set_jump(e: &mut Event, at: usize, to: usize) {
+    (e.stop, e.backward) = (false, to < at);
+    e.steps = at.abs_diff(to) as u32
+}
+
+/// `origin[i]` : la place qu'avait le module i dans l'ancienne liste, `None` s'il est nouveau. Une cible enlevée
+/// laisse sa place au module suivant ; la fin du patch reste la fin.
+pub fn keep_jumps(modules: &mut [Module], targets: &[Option<usize>], origin: &[Option<usize>]) {
+    let mut place = vec![None; targets.len()];
+    for (i, o) in origin.iter().enumerate() {
+        if let Some(o) = *o {
+            place[o] = Some(i)
+        }
+    }
+    let count = modules.len();
+    for (i, m) in modules.iter_mut().enumerate() {
+        let (Module::Event(e), Some(target)) = (m, origin[i].and_then(|o| targets[o])) else { continue };
+        let to = place[target.min(place.len())..].iter().find_map(|p| *p).unwrap_or(count);
+        set_jump(e, i, if to == i { i + 1 } else { to }) // sur lui-même, il tournerait sans fin
+    }
+}
