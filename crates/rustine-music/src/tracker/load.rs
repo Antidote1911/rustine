@@ -38,12 +38,9 @@ impl<'a> Source<'a> {
 /// Longueur utile : ce qui suit la boucle ne sera jamais joué.
 fn trimmed(length: u32, loop_start: u32, loop_length: u32, looped: bool) -> u32 {
     if !looped || loop_start > length {
-        length
-    } else if loop_start.wrapping_add(loop_length) > length {
-        loop_start
-    } else {
-        loop_start + loop_length
+        return length;
     }
+    loop_start.checked_add(loop_length).filter(|&end| end <= length).unwrap_or(loop_start)
 }
 
 pub(super) fn load(data: &[u8]) -> Option<Module> {
@@ -488,12 +485,12 @@ fn s3m(d: Source) -> Option<Module> {
     if d.u8(51) & 128 != 0 {
         let table = 96 + orders + 2 * (instruments + patterns);
         let custom = d.u8(53) == 252;
-        for i in 0..32 {
+        for (i, &output) in outputs.iter().enumerate() {
             let Some(c) = channel(i) else { continue };
             let own = d.u8(table + c as u32);
             m.channel_panning[c] = if custom && own & 32 != 0 {
                 (own & 0xF) * 0x11
-            } else if outputs[i] < 8 {
+            } else if output < 8 {
                 0x33
             } else {
                 0xCC

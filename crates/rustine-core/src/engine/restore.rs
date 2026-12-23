@@ -473,7 +473,7 @@ impl<'a> Engine<'a> {
         let (now, later) = std::mem::take(&mut state.added).into_iter().partition(|a| a.replaced == replaced);
         state.added = later;
         let now: Vec<Added> = now;
-        now.iter().fold(true, |ok, a| (self.broken || self.finish_added(a, state)) && ok)
+        now.iter().filter(|a| !(self.broken || self.finish_added(a, state))).count() == 0
     }
 
     /// La sauvegarde d'un fichier ajouté puis modifié est le fichier ajouté lui-même : l'enlever, ou remonter à ce

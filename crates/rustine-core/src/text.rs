@@ -261,3 +261,29 @@ pub fn matches_whole(text: &str, pattern: &str, case_sensitive: bool, single: bo
 pub fn matches_regex(text: &str, pattern: &str, case_sensitive: bool) -> Result<bool, String> {
     Ok(compile(&from_pcre(pattern), false, case_sensitive, false)?.is_match(text).unwrap_or(false))
 }
+
+/// Découpe des arguments aux espaces ; les guillemets les groupent.
+pub fn split_quoted(s: &str) -> Vec<String> {
+    let (mut out, mut current, mut quoted) = (vec![], None::<String>, false);
+    for c in s.chars() {
+        match c {
+            '"' => {
+                quoted = !quoted;
+                current.get_or_insert_default();
+            }
+            ' ' | '\t' if !quoted => out.extend(current.take()),
+            c => current.get_or_insert_default().push(c),
+        }
+    }
+    out.extend(current);
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn parameters() {
+        let split = super::split_quoted(r#"  a "b c" d"e f"g ""  "#);
+        assert_eq!(split, ["a", "b c", "de fg", ""]);
+    }
+}

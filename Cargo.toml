@@ -11,3 +11,13 @@ rust-version = "1.99"
 [workspace.dependencies]
 rustine-core = { path = "crates/rustine-core" }
 rustine-render = { path = "crates/rustine-render" }
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+# Modèles des patchs : le plus petit possible.
+[profile.stub]
+inherits = "release"
+opt-level = "s"
+strip = true

@@ -42,7 +42,7 @@ fn xm(d: &mut Dice) -> Vec<u8> {
                 param = 0x90
             }
             let note = if d.chance(8) { 97 } else { 1 + d.byte(96) };
-            let fields = [note, 1 + d.byte(instruments + u32::from(d.0 % 9 == 0)), d.byte(256), effect, param];
+            let fields = [note, 1 + d.byte(instruments + u32::from(d.0.is_multiple_of(9))), d.byte(256), effect, param];
             if d.chance(20) {
                 data.extend(fields);
                 continue;
@@ -293,7 +293,8 @@ fn compare(tool: &str, (name, data, seconds): &(String, Vec<u8>, u32)) -> Compar
 /// Des fichiers abîmés au hasard ne doivent jamais faire planter un patch.
 #[test]
 fn damaged_modules() {
-    for seed in 0..120 {
+    let seeds = std::env::var("SEEDS").map_or(120, |s| s.parse().unwrap());
+    for seed in 0..seeds {
         let mut d = Dice(seed ^ 0x5555);
         let mut data = [xm, protracker, s3m][seed as usize % 3](&mut d);
         for _ in 0..1 + d.roll(30) {

@@ -13,6 +13,7 @@ pub mod json;
 pub mod model;
 pub mod paths;
 pub mod payload;
+pub mod protect;
 pub mod regfile;
 #[cfg(unix)]
 pub mod session;
