@@ -445,3 +445,78 @@ pub fn keep_jumps(modules: &mut [Module], targets: &[Option<usize>], origin: &[O
         set_jump(e, i, if to == i { i + 1 } else { to }) // sur lui-même, il tournerait sans fin
     }
 }
+
+/// Ramène au début ou à la fin du script un saut qui en sortait : un projet ancien, ou écrit à la main.
+pub fn clamp_jumps(modules: &mut [Module]) {
+    let count = modules.len();
+    for (i, m) in modules.iter_mut().enumerate() {
+        if let Module::Event(e) = m
+            && !e.stop
+        {
+            e.steps = i.abs_diff(event_destination(e, i, count)) as u32
+        }
+    }
+}
+
+/// Ce que le contrôle d'un projet trouve dans ses sauts.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Flow {
+    /// Événements atteints alors qu'aucun module n'a encore donné de résultat : leur condition ne varie pas.
+    pub blind: Vec<usize>,
+    /// Sauts en arrière dont le script ne sort plus : après eux, la fin n'est plus atteignable.
+    pub endless: Vec<usize>,
+}
+
+/// Parcourt tous les chemins du script, comme le moteur : un module réussit ou échoue, et avant le premier
+/// résultat un événement voit une réussite.
+pub fn flow(modules: &[Module]) -> Flow {
+    let count = modules.len();
+    // un état : (module, un résultat est connu) ; `count` est la fin du script
+    let id = |i: usize, known: bool| i * 2 + known as usize;
+    let next = |s: usize| -> (Option<usize>, Option<usize>) {
+        let (i, known) = (s / 2, s % 2 == 1);
+        match modules.get(i) {
+            None => (None, None),
+            Some(Module::Event(e)) => {
+                let hit = e.when == EventWhen::Any || known || e.when == EventWhen::Succeeds;
+                let miss = e.when != EventWhen::Any && (known || e.when == EventWhen::Fails);
+                (hit.then(|| id(event_destination(e, i, count), known)), miss.then(|| id(i + 1, known)))
+            }
+            Some(m) => (None, Some(id(i + 1, known || !m.neutral()))),
+        }
+    };
+    let mut reached = vec![false; (count + 1) * 2];
+    let mut todo = vec![id(0, false)];
+    while let Some(s) = todo.pop() {
+        if !std::mem::replace(&mut reached[s], true) {
+            let (hit, miss) = next(s);
+            todo.extend(hit.into_iter().chain(miss))
+        }
+    }
+    // de quels états la fin reste atteignable
+    let mut leaves: Vec<bool> = (0..reached.len()).map(|s| s / 2 == count).collect();
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for s in (0..count * 2).rev() {
+            let (hit, miss) = next(s);
+            if !leaves[s] && hit.into_iter().chain(miss).any(|n| leaves[n]) {
+                (leaves[s], changed) = (true, true)
+            }
+        }
+    }
+    let mut f = Flow::default();
+    for i in 0..count {
+        if !matches!(modules[i], Module::Event(_)) {
+            continue;
+        }
+        if reached[id(i, false)] {
+            f.blind.push(i)
+        }
+        let trapped = |s: usize| reached[s] && next(s).0.is_some_and(|to| to / 2 <= i && !leaves[to]);
+        if trapped(id(i, false)) || trapped(id(i, true)) {
+            f.endless.push(i)
+        }
+    }
+    f
+}

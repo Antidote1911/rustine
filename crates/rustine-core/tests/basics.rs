@@ -282,3 +282,44 @@ fn jumps_follow_their_target() {
     keep_jumps(&mut m, &targets, &[Some(1)]);
     assert_eq!(to(&m, 0), 1)
 }
+
+#[test]
+fn jumps_are_checked() {
+    let log = || -> Module { LogMessage::default().into() };
+    let find = || -> Module { FindNextFile::default().into() };
+    let jump = |when, steps, backward| -> Module { Event { when, stop: false, steps, backward }.into() };
+    let stop = |when| -> Module { Event { when, ..Default::default() }.into() };
+    let found = |m: &[Module]| {
+        let f = flow(m);
+        (f.blind, f.endless)
+    };
+    // la boucle de la notice : un fichier après l'autre, jusqu'à l'échec
+    let m = [find(), jump(EventWhen::Fails, 9, false), log(), jump(EventWhen::Any, 3, true)];
+    assert_eq!(found(&m), (vec![], vec![]));
+    // rien ne fait sortir de la boucle
+    assert_eq!(found(&[find(), jump(EventWhen::Any, 1, true)]), (vec![], vec![1]));
+    assert_eq!(found(&[find(), jump(EventWhen::Any, 0, false)]), (vec![], vec![1]));
+    // une sortie qui mène dans une autre boucle sans fin : aucune des deux ne finit
+    let m = [find(), jump(EventWhen::Succeeds, 1, true), find(), jump(EventWhen::Any, 1, true)];
+    assert_eq!(found(&m), (vec![], vec![1, 3]));
+    // un arrêt suffit à sortir
+    assert_eq!(found(&[find(), stop(EventWhen::Fails), jump(EventWhen::Any, 2, true)]), (vec![], vec![]));
+    // sans résultat, « réussit » saute toujours et « échoue » jamais
+    assert_eq!(found(&[log(), jump(EventWhen::Succeeds, 1, true)]), (vec![1], vec![1]));
+    assert_eq!(found(&[log(), jump(EventWhen::Fails, 1, true)]), (vec![1], vec![]));
+    assert_eq!(found(&[stop(EventWhen::Fails), find(), stop(EventWhen::Fails)]), (vec![0], vec![]));
+    // jamais atteint : rien à en dire
+    assert_eq!(found(&[find(), stop(EventWhen::Any), jump(EventWhen::Any, 0, true)]), (vec![], vec![]));
+
+    // projet ancien : trop de pas, dans les deux sens
+    let steps = |steps, backward| {
+        let old = Project { modules: vec![log(), jump(EventWhen::Any, steps, backward), log()], ..Default::default() };
+        match &json::project_from_json(&json::project_to_json(&old)).unwrap().modules[1] {
+            Module::Event(e) => (e.steps, e.backward, e.stop),
+            _ => panic!("pas un événement"),
+        }
+    };
+    assert_eq!(steps(40, false), (2, false, false));
+    assert_eq!(steps(u32::MAX, true), (1, true, false));
+    assert_eq!(steps(1, false), (1, false, false))
+}

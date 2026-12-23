@@ -111,7 +111,7 @@ Known limits: this is **detection**, not prevention. It holds up against a hex e
 | Set Folder | finds a folder (path, system folder, registry, question) and keeps it in a variable |
 | File Check | existence, write access, size, CRC32, MD5, signature |
 | Registry Patch / Check / Get Registry Paths | registry, Windows only |
-| Event | depending on the result of the previous module: stop, or go to another module; the jump follows its target when the list changes |
+| Event | depending on the result of the previous module: stop, or go to another module; the jump follows its target when the list changes; a loop with no way out is refused |
 | Delete File, Move File | deletes, renames or moves a file |
 | File Time | copies the dates of one file to another |
 | Find Next File | puts one file after another in a variable; with *Event*, a loop |

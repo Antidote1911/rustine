@@ -111,7 +111,7 @@ Limites, assumées : c'est de la **détection**, pas de l'impossibilité. Solide
 | Set Folder | cherche un dossier (chemin, dossier du système, registre, question) et le garde dans une variable |
 | File Check | existence, écriture, taille, CRC32, MD5, signature |
 | Registry Patch / Check / Get Registry Paths | registre, Windows seulement |
-| Event | selon le résultat du module précédent : arrêter, ou aller à un autre module ; le saut suit sa cible quand la liste change |
+| Event | selon le résultat du module précédent : arrêter, ou aller à un autre module ; le saut suit sa cible quand la liste change ; une boucle sans sortie est refusée |
 | Delete File, Move File | supprime, renomme ou déplace un fichier |
 | File Time | copie les dates d'un fichier sur un autre |
 | Find Next File | donne un fichier après l'autre dans une variable ; avec *Event*, une boucle |

@@ -63,6 +63,7 @@ pub fn project_from_json(json: &[u8]) -> Result<Project, JsonError> {
     for v in d["modules"].as_array().into_iter().flatten() {
         p.modules.push(Module::from_json(v).ok_or_else(|| JsonError::UnknownModule(v["module"].as_str().unwrap_or("").into()))?)
     }
+    crate::model::clamp_jumps(&mut p.modules);
     Ok(p)
 }
 

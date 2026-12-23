@@ -145,6 +145,7 @@ pub fn review(p: &Project, linux: bool, windows: bool) -> Review {
         r.errors.push(tr!("No platform selected (see Output).").into())
     }
     let (mut registry, mut windows_only) = (false, false);
+    let jumps = flow(&p.modules);
     for (i, m) in p.modules.iter().enumerate() {
         let name = format!("#{} {}: ", i + 1, tr!(m.title()));
         let Review { errors, warnings } = &mut r;
@@ -297,8 +298,15 @@ pub fn review(p: &Project, linux: bool, windows: bool) -> Review {
                 }
             }
             Module::WindowsCheck(_) => windows_only = true,
-            Module::Event(_) if i == 0 => warning(tr!("there is no module before it").into()),
-            Module::Event(_) | Module::LogMessage(_) => {}
+            Module::Event(_) => {
+                if jumps.endless.contains(&i) {
+                    error(tr!("this jump starts a loop that never ends"))
+                }
+                if jumps.blind.contains(&i) {
+                    warning(tr!("no module gives a result before it").into())
+                }
+            }
+            Module::LogMessage(_) => {}
         }
     }
     if registry && linux {
