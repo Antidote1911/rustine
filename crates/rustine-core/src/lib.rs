@@ -14,6 +14,8 @@ pub mod model;
 pub mod paths;
 pub mod payload;
 pub mod regfile;
+#[cfg(unix)]
+pub mod session;
 pub mod skin;
 pub mod text;
 

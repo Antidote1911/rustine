@@ -175,11 +175,22 @@ dependencies = [
  "base64",
  "crc32fast",
  "fancy-regex",
+ "libc",
  "md5",
  "memchr",
  "serde",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "rustine-music"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "rustine-core",
+ "tempfile",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
