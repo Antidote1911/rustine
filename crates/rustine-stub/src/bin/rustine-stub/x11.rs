@@ -79,6 +79,11 @@ struct Keys {
     symbols: Vec<u32>,
 }
 impl Keys {
+    fn read(c: &RustConnection) -> Option<Self> {
+        let (first, last) = (c.setup().min_keycode, c.setup().max_keycode);
+        let map = c.get_keyboard_mapping(first, last - first + 1).ok()?.reply().ok()?;
+        Some(Self { first, per_key: map.keysyms_per_keycode.into(), symbols: map.keysyms })
+    }
     /// Caractère produit par une touche ; les touches mortes ne sont pas gérées.
     fn character(&self, code: u8, state: u16) -> Option<char> {
         let row = self.symbols.get(usize::from(code.checked_sub(self.first)?) * self.per_key..)?;
@@ -122,9 +127,7 @@ impl Window {
             return None;
         }
         let atoms = Atoms::new(&c).ok()?.reply().ok()?;
-        let (first, last) = (c.setup().min_keycode, c.setup().max_keycode);
-        let map = c.get_keyboard_mapping(first, last - first + 1).ok()?.reply().ok()?;
-        let keys = Keys { first, per_key: map.keysyms_per_keycode.into(), symbols: map.keysyms };
+        let keys = Keys::read(&c)?;
 
         // Écrans haute densité : agrandissement entier, aux pixels nets.
         let (sw, sh) = (i32::from(s.width_in_pixels), i32::from(s.height_in_pixels));
@@ -244,6 +247,12 @@ impl Window {
             let at = |x: i16, y: i16| (i32::from(x) / self.scale as i32, i32::from(y) / self.scale as i32);
             match event {
                 Event::KeyPress(e) => out.extend(self.keys.character(e.detail, e.state.into()).map(Input::Text)),
+                // Autre disposition de clavier, choisie pendant que la fenêtre est ouverte.
+                Event::MappingNotify(e) if e.request == Mapping::KEYBOARD => {
+                    if let Some(k) = Keys::read(&self.c) {
+                        self.keys = k
+                    }
+                }
                 Event::ButtonPress(e) => match (e.detail, at(e.event_x, e.event_y)) {
                     (1, (x, y)) if (0..self.drag.0).contains(&x) && (0..self.drag.1).contains(&y) => {
                         // Le gestionnaire de fenêtres prend la suite, une fois le pointeur relâché.

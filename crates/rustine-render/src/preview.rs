@@ -87,6 +87,7 @@ impl Preview {
             v.show_log = log;
             v.scroll = scroll.min(v.max_scroll())
         }
+        v.draw()
     }
     fn sample(&mut self) -> &mut Sample {
         self.0.sample.get_or_insert_default()
