@@ -15,7 +15,7 @@ mêmes modules, même fenêtre de patch, mêmes projets `.nopi` et mêmes skins 
 - Tout est en Rust : ni Qt, ni bibliothèque C. Le studio est un seul fichier, qui contient les modèles de patchs et la notice.
 - Le studio utilise egui : son aspect diffère un peu de la version Qt. La fenêtre du patch est la même, au pixel près.
 - Les patchs demandent **Windows 10 ou plus récent** (Nopi : Windows 7), à cause de la bibliothèque standard de Rust.
-- Les expressions régulières utilisent `fancy-regex` au lieu de PCRE2. Les motifs courants marchent ; quelques constructions rares de PCRE sont refusées.
+- Les expressions régulières utilisent `fancy-regex` au lieu de PCRE2, avec les mêmes résultats sur les motifs courants. Sont refusés à la création du patch : la récursion et les appels de sous-motifs (`(?R)`, `(?1)`, `(?&nom)`), `(?|…)`, les verbes (`(*SKIP)`, `(*UTF)`…), `\X` et les propriétés propres à PCRE (`\p{Xan}`). Trois écarts restent silencieux : `\w` ne prend pas les chiffres comme `²`, `a{1, 2}` avec une espace n'est pas une répétition, et `$` ne se place pas entre `\r` et `\n` (`\r?$` laisse donc le `\r` en place).
 - Nouveau : le studio prend d'abord la langue du système, la langue et le thème changent aussitôt, Ctrl+molette zoome l'aperçu, et la notice s'ouvre depuis le studio.
 - Le studio existe aussi pour Windows.
 

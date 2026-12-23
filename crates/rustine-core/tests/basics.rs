@@ -75,6 +75,34 @@ fn texts() {
     check("k=1", re(r"k=\K\d", "2"), 1, "k=2");
     check("a[b]&&c", re(r"[][&]", "-"), 4, "a-b---c");
     check("xax", re("a*", "-"), 4, "-x--x-");
+    // Comme PCRE2 dans Nopi : résultats relevés avec son moteur
+    check("a\nb\n", re("^", ">"), 2, ">a\n>b\n");
+    check("a\r\nb\r\n", re("^", ">"), 2, ">a\r\n>b\r\n");
+    check("\n\n", re("^$", "x"), 2, "x\nx\n");
+    check("", re("^", "x"), 1, "x");
+    check("a<b>", re(r"\<", "_"), 1, "a_b>");
+    check("aé1_ ", re("[[:alpha:]]+", "-"), 1, "-1_ ");
+    check("aé1", re("[[:^alpha:]]+", "-"), 1, "aé-");
+    check("aé1_ ", re("[x[:word:]]+", "-"), 1, "- ");
+    check("a.,«b", re("[[:punct:]]+", "-"), 1, "a-b");
+    check("ab cd", re("[[:<:]]", "<"), 2, "<ab <cd");
+    check("ab cd", re("[[:>:]]", ">"), 2, "ab> cd>");
+    check("a€b", re(r"\N{U+20AC}", "E"), 1, "aEb");
+    check("a\nA\x01b", re(r"\012\o{101}\cA", "-"), 1, "a-b");
+    check("a\0b", re(r"\0", "-"), 1, "a-b");
+    check("abab", re(r"(ab)\g{1}", "-"), 1, "-");
+    check("abab", re(r"(?<n>ab)\k{n}", "-"), 1, "-");
+    check("ab c", re("(?<n>a)?(?(n)b|c)", "-"), 2, "- -");
+    check("aβ", re(r"\p{^Greek}", "-"), 1, "-β");
+    // refusées, plutôt qu'un autre résultat
+    for unsupported in [r"\((?:[^()]|(?R))*\)", "(ab)(?1)", "(?|(a)|(b))", "a(*SKIP)(*F)|b", r"\X"] {
+        assert!(apply_text(&mut String::new(), &re(unsupported, "")).is_err(), "{unsupported}")
+    }
+    // test du registre : « $ » aussi devant un saut de ligne final
+    assert_eq!(matches_regex("abc\r\n", "c$", true), Ok(true));
+    assert_eq!(matches_regex("\n", "^$", true), Ok(true));
+    assert_eq!(matches_regex("a\nb", "a$", true), Ok(false));
+    assert_eq!(matches_regex("a\nb", "^b", true), Ok(false));
     assert!(apply_text(&mut String::new(), &re("(", "")).is_err());
     assert!(apply_text(&mut String::new(), &t("", "")).is_err());
     let samples: [&[u8]; 7] = [

@@ -15,7 +15,7 @@ same modules, same patch window, same `.nopi` projects and `.nopiskin` skins.
 - Everything is Rust: no Qt, no C library. The studio is one file that contains the patch templates and the manual.
 - The studio uses egui, so it looks a little different from the Qt one. The patch window is the same, down to the pixel.
 - Patches need **Windows 10 or later** (Nopi: Windows 7), because of the Rust standard library.
-- Regular expressions use `fancy-regex` instead of PCRE2. Usual patterns work; a few rare PCRE constructs are refused.
+- Regular expressions use `fancy-regex` instead of PCRE2, with the same results on common patterns. Refused when the patch is created: recursion and subroutine calls (`(?R)`, `(?1)`, `(?&name)`), `(?|…)`, verbs (`(*SKIP)`, `(*UTF)`…), `\X` and PCRE-only properties (`\p{Xan}`). Three differences stay silent: `\w` does not match digits such as `²`, `a{1, 2}` with a space is not a repetition, and `$` does not stand between `\r` and `\n` (so `\r?$` leaves the `\r` in place).
 - New: the studio language follows the system at first, language and theme change at once, Ctrl+wheel zooms the preview, and the manual opens from the studio.
 - The studio also exists for Windows.
 

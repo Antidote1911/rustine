@@ -83,42 +83,84 @@ fn literal_pattern(find: &str, single: bool, multi: bool) -> String {
     p
 }
 
-/// Écritures de PCRE2 que `fancy-regex` comprend autrement : `\h` y est un chiffre hexadécimal, `\v` une seule espace.
-fn from_pcre(p: &str) -> String {
-    const HORIZONTAL: &str = r"\t\x20\x{A0}\x{1680}\x{180E}\x{2000}-\x{200A}\x{202F}\x{205F}\x{3000}";
-    const VERTICAL: &str = r"\n\x0B\x0C\r\x{85}\x{2028}\x{2029}";
+const HORIZONTAL: &str = r"\t\x20\x{A0}\x{1680}\x{180E}\x{2000}-\x{200A}\x{202F}\x{205F}\x{3000}";
+const VERTICAL: &str = r"\n\x0B\x0C\r\x{85}\x{2028}\x{2029}";
+
+/// Classe POSIX, pour tout Unicode comme dans PCRE2 ; `fancy-regex` s'en tient à l'ASCII.
+fn posix_class(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "alpha" => r"\p{L}",
+        "alnum" => r"\p{L}\p{N}",
+        "word" => r"\p{L}\p{N}\p{Mn}\p{Pc}",
+        "digit" => r"\p{Nd}",
+        "upper" => r"\p{Lu}",
+        "lower" => r"\p{Ll}",
+        "space" => r"\s",
+        "blank" => HORIZONTAL,
+        "punct" => r"\p{P}$+<=>\^`|~",
+        "graph" => r"\p{L}\p{M}\p{N}\p{P}\p{S}\p{Cf}",
+        "print" => r"\p{L}\p{M}\p{N}\p{P}\p{S}\p{Cf}\p{Zs}",
+        _ => return None,
+    })
+}
+fn identifier(s: &str) -> bool {
+    s.starts_with(|c: char| c.is_alphabetic() || c == '_') && s.chars().all(|c| c.is_alphanumeric() || c == '_')
+}
+
+/// Écritures de PCRE2 que `fancy-regex` comprend autrement, ou pas du tout : `\h` y est un chiffre hexadécimal, `\<`
+/// un début de mot, `(?R)` une option, et `^` y trouve une ligne après le dernier saut de ligne.
+fn from_pcre(p: &str, multi_line: bool) -> Result<String, String> {
     let mut o = String::with_capacity(p.len());
     let mut class = 0usize; // position dans une classe : 0 dehors
-    let mut chars = p.chars().peekable();
+    let mut chars = p.chars();
+    let skip = |chars: &mut std::str::Chars, n: usize| chars.by_ref().take(n).for_each(drop);
     while let Some(c) = chars.next() {
+        let rest = chars.as_str();
         if c != '\\' {
             match (c, class) {
+                ('[', 0) if rest.starts_with("[:<:]]") || rest.starts_with("[:>:]]") => {
+                    o += if rest.starts_with("[:<") { r"\b(?=\w)" } else { r"\b(?<=\w)" };
+                    skip(&mut chars, 6)
+                }
                 ('[', 0) => {
                     class = 1;
                     o.push(c);
-                    if chars.peek() == Some(&'^') {
+                    if rest.starts_with('^') {
                         o.extend(chars.next())
                     }
-                    if chars.peek() == Some(&']') {
+                    if chars.as_str().starts_with(']') {
                         chars.next();
                         o += r"\]" // littéral en tête de classe
                     }
                 }
-                ('[', _) if chars.peek() == Some(&':') => {
-                    // classe POSIX : recopiée jusqu'à « :] »
-                    o.push(c);
-                    for c in chars.by_ref() {
-                        o.push(c);
-                        if c == ']' {
-                            break;
-                        }
+                ('[', _) if rest.starts_with(':') => {
+                    // classe POSIX, jusqu'à « :] »
+                    let inner = rest.split_inclusive(']').next().unwrap_or(rest);
+                    let name = inner.trim_start_matches(':').trim_end_matches(":]");
+                    match posix_class(name.trim_start_matches('^')) {
+                        Some(set) => o += &format!("[{}{set}]", if name.starts_with('^') { "^" } else { "" }),
+                        None => o.extend(["[", inner]),
                     }
+                    skip(&mut chars, inner.chars().count())
                 }
                 ('[', _) => o += r"\[",
                 ('&' | '~', _) if class > 0 => o.extend(['\\', c]), // opérateurs d'ensembles
                 (']', _) => {
                     class = 0;
                     o.push(c)
+                }
+                ('^', 0) if multi_line => o += r"(?:^(?!\z)|\A)", // pas de ligne après le dernier saut de ligne
+                ('$', 0) if !multi_line => o += r"(?=(?:\r\n|[\r\n])?\z)", // aussi devant un saut de ligne final
+                ('(', 0) if rest.starts_with("?R)") || rest.starts_with("?0)") => return Err(msg!("unsupported regular expression")),
+                ('(', 0) if rest.starts_with("?(") => {
+                    // condition sur un groupe nommé : (?(nom)…) s'écrit ici (?(<nom>)…)
+                    let name = rest[2..].split(')').next().unwrap_or("");
+                    let recursion = name == "DEFINE" || name.strip_prefix('R').is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit()));
+                    o.push(c);
+                    if identifier(name) && !recursion {
+                        o += &format!("?(<{name}>");
+                        skip(&mut chars, 2 + name.chars().count())
+                    }
                 }
                 _ => o.push(c),
             }
@@ -128,19 +170,69 @@ fn from_pcre(p: &str) -> String {
             o.push('\\');
             break;
         };
+        let rest = chars.as_str();
+        let braced = rest.strip_prefix('{').and_then(|r| r.split_once('}')).map(|r| r.0);
+        let mut code = |o: &mut String, value: Option<u32>, used: usize| match value {
+            Some(v) => {
+                *o += &format!(r"\x{{{v:X}}}");
+                skip(&mut chars, used)
+            }
+            None => o.extend(['\\', n]),
+        };
         let set = match n {
             'h' | 'H' => HORIZONTAL,
             'v' | 'V' => VERTICAL,
             'Q' => {
-                let rest: String = chars.clone().collect();
                 let text = rest.split(r"\E").next().unwrap_or("");
                 o += &fancy_regex::escape(text);
-                for _ in 0..text.chars().count() + if text.len() < rest.len() { 2 } else { 0 } {
-                    chars.next();
-                }
+                skip(&mut chars, text.chars().count() + if text.len() < rest.len() { 2 } else { 0 });
                 continue;
             }
             'E' => continue,
+            '<' | '>' => {
+                o.push(n); // littéral
+                continue;
+            }
+            // un caractère par son numéro : \N{U+20AC}, \o{101}, \012, \cA
+            'N' => {
+                let hex = braced.and_then(|b| b.strip_prefix("U+"));
+                code(&mut o, hex.and_then(|h| u32::from_str_radix(h, 16).ok()), braced.map_or(0, |b| b.len() + 2));
+                continue;
+            }
+            'o' => {
+                code(&mut o, braced.and_then(|b| u32::from_str_radix(b, 8).ok()), braced.map_or(0, |b| b.len() + 2));
+                continue;
+            }
+            '0' => {
+                let digits = rest.bytes().take(2).take_while(|b| (b'0'..=b'7').contains(b)).count();
+                code(&mut o, u32::from_str_radix(&rest[..digits], 8).ok().or(Some(0)), digits);
+                continue;
+            }
+            'c' => {
+                let control = rest.bytes().next().filter(u8::is_ascii_graphic).map(|b| u32::from(b.to_ascii_uppercase() ^ 0x40));
+                code(&mut o, control, 1);
+                continue;
+            }
+            // propriété Unicode, recopiée : \p{^Greek}
+            'p' | 'P' if braced.is_some() => {
+                let inside = braced.unwrap_or("");
+                o += &format!(r"\{n}{{{inside}}}");
+                skip(&mut chars, inside.chars().count() + 2);
+                continue;
+            }
+            // référence entre accolades : \g{1}, \g{nom}, \k{nom}
+            'g' | 'k' => {
+                match braced {
+                    Some(b) if !b.is_empty() && b.bytes().all(|c| c.is_ascii_digit()) => o += &format!(r"(?:\{b})"),
+                    Some(b) if identifier(b) => o += &format!(r"\k<{b}>"),
+                    _ => {
+                        o.extend(['\\', n]);
+                        continue;
+                    }
+                }
+                skip(&mut chars, braced.map_or(0, |b| b.chars().count() + 2));
+                continue;
+            }
             _ => {
                 o.extend(['\\', n]);
                 continue;
@@ -149,7 +241,7 @@ fn from_pcre(p: &str) -> String {
         let negated = n.is_ascii_uppercase();
         if class == 0 || negated { o += &format!("[{}{set}]", if negated { "^" } else { "" }) } else { o += set }
     }
-    o
+    Ok(o)
 }
 
 fn compile(pattern: &str, multi_line: bool, case_sensitive: bool, not_empty: bool) -> Result<Regex, String> {
@@ -200,7 +292,7 @@ pub fn apply_text(text: &mut String, rule: &TextEntry) -> Result<usize, String> 
         return Err(msg!("empty search text"));
     }
     let mut pattern = if rule.regex {
-        from_pcre(&rule.find)
+        from_pcre(&rule.find, true)?
     } else {
         literal_pattern(&without_cr(&rule.find), rule.single_wildcard, rule.multi_wildcard)
     };
@@ -259,7 +351,7 @@ pub fn matches_whole(text: &str, pattern: &str, case_sensitive: bool, single: bo
         .is_ok_and(|re| re.is_match(text).unwrap_or(false))
 }
 pub fn matches_regex(text: &str, pattern: &str, case_sensitive: bool) -> Result<bool, String> {
-    Ok(compile(&from_pcre(pattern), false, case_sensitive, false)?.is_match(text).unwrap_or(false))
+    Ok(compile(&from_pcre(pattern, false)?, false, case_sensitive, false)?.is_match(text).unwrap_or(false))
 }
 
 /// Découpe des arguments aux espaces ; les guillemets les groupent.
