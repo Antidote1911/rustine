@@ -37,9 +37,7 @@ impl<'a> Source<'a> {
 
 /// Longueur utile : ce qui suit la boucle ne sera jamais joué.
 fn trimmed(length: u32, loop_start: u32, loop_length: u32, looped: bool) -> u32 {
-    if !looped {
-        length
-    } else if loop_start > length {
+    if !looped || loop_start > length {
         length
     } else if loop_start.wrapping_add(loop_length) > length {
         loop_start

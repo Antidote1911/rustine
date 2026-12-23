@@ -242,7 +242,7 @@ impl Channel {
         self.pitch(0, Slide::Wrap);
         if !amiga {
             let fine = i32::from(self.finetune) * 4;
-            let to = ((i32::from(self.period) + fine + 32 & 0xFFC0) - fine) as u16;
+            let to = (((i32::from(self.period) + fine + 32) & 0xFFC0) - fine) as u16;
             self.glissando_error = (i32::from(self.period) - i32::from(to)) as i8;
             self.period = to
         }
@@ -530,7 +530,7 @@ impl Player {
     fn arpeggio(&mut self, c: usize, param: u8) {
         let t = self.tempo.wrapping_sub(self.tick);
         let ch = &mut self.channels[c];
-        if self.tick == 0 || t == 16 || t < 16 && t % 3 == 0 {
+        if self.tick == 0 || t == 16 || t < 16 && t.is_multiple_of(3) {
             ch.arpeggio = 0;
             return;
         }
