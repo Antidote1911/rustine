@@ -99,7 +99,13 @@ fn main() -> ExitCode {
         }
     };
     if a.outputs.is_empty() {
-        return finish(rustine::ui::open(a.project));
+        let r = rustine::ui::open(a.project);
+        // Lancé depuis un menu, personne ne lirait le terminal.
+        if let Err(e) = &r {
+            let text = format!("Rustine needs OpenGL 2 or later to open its window.\n\n{e}");
+            rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("Rustine").set_description(text).show();
+        }
+        return finish(r);
     }
     finish(build(a))
 }

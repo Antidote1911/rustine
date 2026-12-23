@@ -4,7 +4,7 @@
 
 *An old-school patcher, in Rust.*
 
-A studio that creates patches for **Linux and Windows**. It runs on Linux, in English or French (*Info > Preferences*), and
+A studio that creates patches for **Linux and Windows**. It runs on both, in English or French (*Info > Preferences*), and
 produces one standalone executable per platform. It is a complete Rust port of [Nopi](https://github.com/Antidote1911/nopi-patcher):
 same modules, same patch window, same `.nopi` projects and `.nopiskin` skins.
 
@@ -17,7 +17,20 @@ same modules, same patch window, same `.nopi` projects and `.nopiskin` skins.
 - Patches need **Windows 10 or later** (Nopi: Windows 7), because of the Rust standard library.
 - Regular expressions use `fancy-regex` instead of PCRE2. Usual patterns work; a few rare PCRE constructs are refused.
 - New: the studio language follows the system at first, language and theme change at once, Ctrl+wheel zooms the preview, and the manual opens from the studio.
-- The studio also compiles for Windows (`./build.sh windows`). This version has only been tried with Wine.
+- The studio also exists for Windows.
+
+## Download
+
+The [Releases](https://github.com/Antidote1911/rustine/releases) page offers:
+
+| File | For |
+|---|---|
+| `Rustine-…-x86_64.AppImage` | Linux x86-64, glibc 2.35 or later; make it executable |
+| `Rustine-…-windows-x64-setup.exe` | Windows 10 or later: installs without administrator rights, with an optional desktop icon and Start menu entry |
+| `Rustine-…-windows-x64-portable.zip` | Windows, nothing to install: unzip it, everything stays in the folder |
+
+The programs are not signed: Windows may show a warning the first time. `sha256sum --check SHA256SUMS` checks the downloads.
+The studio needs OpenGL 2 or later.
 
 ## Build
 
@@ -198,6 +211,11 @@ On the command line, add `--protect` to enable protection. The creator writes th
 rustine --protect --build-linux patch --build-windows patch.exe project.nopi > SHA256SUMS
 sha256sum --check SHA256SUMS
 ```
+
+## Publishing a version
+
+The number is in `Cargo.toml` (`[workspace.package]`). After the commit, push the tag with the same number, such as `v0.1.0`:
+GitHub Actions builds, tests on Linux and Windows, then publishes the files. Locally, `packaging/appimage.sh` and `packaging/windows.sh` make the same ones in `dist/`.
 
 ## Layout
 

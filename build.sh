@@ -10,7 +10,7 @@ Usage : ./build.sh [action...]
   test       compile puis lance tous les tests
   run        compile puis ouvre Rustine
   install    compile puis installe dans ~/.local (ou PREFIX=/usr/local)
-  windows    compile aussi le studio pour Windows, dans dist/
+  windows    compile aussi le studio pour Windows, dans dist/ (seul : sans celui de Linux)
   stubs      seulement les modèles de patchs
   --linux    sans le modèle Windows (MinGW-w64 inutile)
   --help     cette aide
@@ -48,7 +48,7 @@ if [ $windows = 1 ]; then
 fi
 [ $stubs = 1 ] && exit
 
-cargo build --quiet --locked --release -p rustine
+[ "$*" = windows ] || cargo build --quiet --locked --release -p rustine
 if [ $exe = 1 ]; then
     CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="-C target-feature=+crt-static" cargo build --quiet --locked --release -p rustine --target $mingw
     install -D target/$mingw/release/rustine.exe dist/rustine.exe
@@ -61,5 +61,5 @@ if [ $install = 1 ]; then
     install -Dm644 packaging/rustine.desktop "$prefix/share/applications/rustine.desktop"
     install -Dm644 crates/rustine/resources/icon.png "$prefix/share/icons/hicolor/256x256/apps/rustine.png"
 fi
-echo "Prêt : $PWD/target/release/rustine"
+[ "$*" = windows ] || echo "Prêt : $PWD/target/release/rustine"
 if [ $run = 1 ]; then exec target/release/rustine; fi

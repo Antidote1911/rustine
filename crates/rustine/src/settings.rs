@@ -106,7 +106,15 @@ pub struct Folders {
     pub data: PathBuf,
 }
 impl Folders {
+    /// Version portable : un fichier `portable.txt` à côté du programme, et tout reste dans `data`.
+    fn portable(program: &Path) -> Option<Self> {
+        let dir = program.parent()?;
+        dir.join("portable.txt").is_file().then(|| Self { config: dir.join("data"), data: dir.join("data") })
+    }
     pub fn of_user() -> Self {
+        if let Some(f) = std::env::current_exe().ok().and_then(|p| Self::portable(&p)) {
+            return f;
+        }
         let env = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
         let home = env("HOME").or_else(|| env("USERPROFILE")).unwrap_or_default();
         let pick =
@@ -128,5 +136,20 @@ impl Folders {
         let whole = std::path::absolute(project).unwrap_or(project.into());
         let id: String = Sha256::digest(whole.as_os_str().as_encoded_bytes()).iter().map(|b| format!("{b:02x}")).collect();
         self.data.join("versions").join(id)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn portable_copy_keeps_everything_beside_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let program = dir.path().join("rustine.exe");
+        assert!(Folders::portable(&program).is_none());
+        std::fs::write(dir.path().join("portable.txt"), "").unwrap();
+        let f = Folders::portable(&program).unwrap();
+        assert!(f.settings().starts_with(dir.path()) && f.recovery().starts_with(dir.path()))
     }
 }

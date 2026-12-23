@@ -206,7 +206,7 @@ if command -v x86_64-w64-mingw32-windres > /dev/null; then
 fi
 
 if command -v wine > /dev/null; then
-    export WINEPREFIX=$work/wine WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" DISPLAY=
+    export WINEPREFIX=$work/wine WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=;winemenubuilder.exe=d" DISPLAY=
     prepare
     cp patch.exe t/
     wine t/patch.exe /silent > log 2>&1; code=$?

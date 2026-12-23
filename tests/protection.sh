@@ -18,7 +18,7 @@ if [[ $windows == 1 ]]; then targets+=(--build-windows patch.exe); fi
 extensions=("")
 if [[ $windows == 1 ]] && command -v wine >/dev/null; then
     extensions+=(".exe")
-    export WINEPREFIX=$work/wine WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" DISPLAY=
+    export WINEPREFIX=$work/wine WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=;winemenubuilder.exe=d" DISPLAY=
 fi
 
 # La protection est indépendante du projet et désactivée par défaut.

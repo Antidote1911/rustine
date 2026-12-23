@@ -59,7 +59,7 @@ windows() { # $1 nom, $2 compilateur
     fi
 }
 if command -v wine > /dev/null; then
-    export WINEPREFIX=$work/wine WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
+    export WINEPREFIX=$work/wine WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=;winemenubuilder.exe=d"
     project app.exe late.dll "21 43 AD 5E" 10 > w.nopi
     "$rustine" --build-windows win.exe w.nopi
     export DISPLAY=

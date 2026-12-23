@@ -4,7 +4,7 @@
 
 *Un patcher à l'ancienne, en Rust.*
 
-Studio de création de patchs pour **Linux et Windows**. Il tourne sous Linux, en anglais ou en français (*Infos > Préférences*), et
+Studio de création de patchs pour **Linux et Windows**. Il tourne sur les deux, en anglais ou en français (*Infos > Préférences*), et
 produit un exécutable autonome par plateforme. C'est un portage complet de [Nopi](https://github.com/Antidote1911/nopi-patcher) en Rust :
 mêmes modules, même fenêtre de patch, mêmes projets `.nopi` et mêmes skins `.nopiskin`.
 
@@ -17,7 +17,20 @@ mêmes modules, même fenêtre de patch, mêmes projets `.nopi` et mêmes skins 
 - Les patchs demandent **Windows 10 ou plus récent** (Nopi : Windows 7), à cause de la bibliothèque standard de Rust.
 - Les expressions régulières utilisent `fancy-regex` au lieu de PCRE2. Les motifs courants marchent ; quelques constructions rares de PCRE sont refusées.
 - Nouveau : le studio prend d'abord la langue du système, la langue et le thème changent aussitôt, Ctrl+molette zoome l'aperçu, et la notice s'ouvre depuis le studio.
-- Le studio se compile aussi pour Windows (`./build.sh windows`). Cette version n'a été essayée qu'avec Wine.
+- Le studio existe aussi pour Windows.
+
+## Télécharger
+
+La page [Releases](https://github.com/Antidote1911/rustine/releases) propose :
+
+| Fichier | Pour |
+|---|---|
+| `Rustine-…-x86_64.AppImage` | Linux x86-64, glibc 2.35 ou plus récente ; à rendre exécutable |
+| `Rustine-…-windows-x64-setup.exe` | Windows 10 ou plus récent : installation sans droits d'administrateur, avec au choix une icône sur le bureau et une entrée dans le menu Démarrer |
+| `Rustine-…-windows-x64-portable.zip` | Windows, sans installation : à décompresser, tout reste dans le dossier |
+
+Les programmes ne sont pas signés : Windows peut afficher un avertissement au premier lancement. `sha256sum --check SHA256SUMS` vérifie les téléchargements.
+Le studio a besoin d'OpenGL 2 ou plus récent.
 
 ## Compiler
 
@@ -199,6 +212,11 @@ En ligne de commande, ajoutez `--protect` pour activer la protection. Le créate
 rustine --protect --build-linux patch --build-windows patch.exe projet.nopi > SHA256SUMS
 sha256sum --check SHA256SUMS
 ```
+
+## Publier une version
+
+Le numéro est dans `Cargo.toml` (`[workspace.package]`). Après le commit, pousser le tag du même numéro, par exemple `v0.1.0` :
+GitHub Actions compile, teste sous Linux et Windows, puis publie les fichiers. En local, `packaging/appimage.sh` et `packaging/windows.sh` font les mêmes dans `dist/`.
 
 ## Organisation
 
