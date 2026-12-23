@@ -17,7 +17,7 @@ cat > p.nopi <<'J'
 {"format":"nopi","version":1,"info":{},"modules":[
 {"module":"searchReplace","target":"cible.bin","entries":[{"search":"44 ?? 46","replace":"58 ?? 5A","match":0}]},
 {"module":"attachedFile","path":"sous/é.txt","data":"b2s="},
-{"module":"windowsCheck","match":0,"build":10240},
+{"module":"windowsCheck"},
 {"module":"registryPatch","text":"REGEDIT4\n\n[HKEY_CURRENT_USER\\Software\\RustineEssai]\n\"a\"=\"b\"\n"}]}
 J
 "$rustine" --protect --build-windows patch.exe p.nopi | sha256sum --check --quiet && ok "patch signé créé"
