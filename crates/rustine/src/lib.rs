@@ -8,4 +8,5 @@ pub mod document;
 pub mod icon;
 pub mod review;
 pub mod settings;
+pub mod fonts;
 pub mod ui;

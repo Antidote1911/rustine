@@ -110,6 +110,10 @@ pub fn smooth_characters() -> Vec<char> {
     }
     v
 }
+/// Masque d'un de ces caractères : 16 × 32, quatre bits par pixel.
+pub fn smooth_mask(index: usize) -> &'static [u8; 256] {
+    SMOOTH.glyphs[index]
+}
 
 pub struct Canvas {
     pub w: i32,

@@ -66,6 +66,14 @@ pub fn project_from_json(json: &[u8]) -> Result<Project, JsonError> {
     Ok(p)
 }
 
+/// Un module seul, pour le presse-papiers.
+pub fn module_to_json(m: &Module) -> String {
+    String::from_utf8(pretty(&m.to_json())).expect("JSON en UTF-8")
+}
+pub fn module_from_json(json: &[u8]) -> Option<Module> {
+    Module::from_json(&serde_json::from_slice(json).ok()?)
+}
+
 pub fn skin_to_json(s: &Skin) -> Vec<u8> {
     pretty(&json!({"format": "nopi-skin", "version": 1, "skin": s.to_json()}))
 }

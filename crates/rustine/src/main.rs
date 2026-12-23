@@ -91,10 +91,13 @@ fn main() -> ExitCode {
         }
     };
     if a.outputs.is_empty() {
-        eprintln!("Le studio n'est pas encore porté.");
-        return ExitCode::FAILURE;
+        return finish(rustine::ui::open(a.project));
     }
-    match build(a) {
+    finish(build(a))
+}
+
+fn finish(r: Result<(), String>) -> ExitCode {
+    match r {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("{e}");

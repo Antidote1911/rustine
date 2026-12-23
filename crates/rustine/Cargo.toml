@@ -10,7 +10,8 @@ rust-version.workspace = true
 rustine-core.workspace = true
 rustine-render.workspace = true
 rustine-music = { path = "../rustine-music" }
-eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "glow", "wayland", "x11"] }
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "glow", "persistence", "wayland", "x11"] }
+egui = { version = "0.38", default-features = false, features = ["monochrome_emoji_fonts"] }
 rfd = "0.18"
 iced-x86 = { version = "1.21", default-features = false, features = ["std", "decoder", "instr_info"] }
 fontdb = "0.24"
@@ -23,6 +24,12 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 resvg = { version = "0.45", default-features = false }
 sha2 = "0.10"
 tempfile = "3.27.0"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Time"] }
 
 [dev-dependencies]
 egui_kittest = "0.38"

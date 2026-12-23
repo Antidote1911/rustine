@@ -69,22 +69,33 @@ pub fn label(english: &str) -> String {
 
 // ---------------------------------------------------------------- dialogues
 
-/// Fenêtre au premier plan. Renvoie aussi vrai si Échap demande sa fermeture.
-pub fn modal<R>(ctx: &Context, id: Id, title: &str, width: f32, content: impl FnOnce(&mut Ui) -> R) -> (R, bool) {
+pub struct Shown<R> {
+    pub inner: R,
+    /// Échap : fermer.
+    pub escape: bool,
+    /// Entrée, hors d'un champ : accepter.
+    pub enter: bool,
+}
+
+/// Fenêtre au premier plan.
+pub fn modal<R>(ctx: &Context, id: Id, title: &str, width: f32, content: impl FnOnce(&mut Ui) -> R) -> Shown<R> {
     let r = Modal::new(id).show(ctx, |ui| {
         ui.set_width(width.min(ctx.content_rect().width() - 60.0));
         ui.vertical_centered(|ui| ui.strong(title));
         ui.separator();
         content(ui)
     });
-    let escape = r.is_top_modal && !r.any_popup_open && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
-    (r.inner, escape)
+    let alone = r.is_top_modal && !r.any_popup_open;
+    let escape = alone && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+    let free = alone && !ctx.text_edit_focused() && ctx.memory(|m| m.focused().is_none());
+    let enter = free && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
+    Shown { inner: r.inner, escape, enter }
 }
 
 /// Boîte de message. Entrée : le premier bouton ; Échap : le dernier.
 pub fn message(ctx: &Context, id: &str, text: &str, buttons: &[&str]) -> Option<usize> {
     let enter = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
-    let (clicked, escape) = modal(ctx, Id::unique(("message", id)), "Rustine", 460.0, |ui| {
+    let shown = modal(ctx, Id::unique(("message", id)), "Rustine", 460.0, |ui| {
         let most = ctx.content_rect().height() - 180.0;
         ScrollArea::vertical().max_height(most).show(ui, |ui| ui.add(Label::new(text).wrap()));
         ui.add_space(8.0);
@@ -99,7 +110,7 @@ pub fn message(ctx: &Context, id: &str, text: &str, buttons: &[&str]) -> Option<
         })
         .inner
     });
-    clicked.or(enter.then_some(0)).or(escape.then(|| buttons.len() - 1))
+    shown.inner.or(enter.then_some(0)).or(shown.escape.then(|| buttons.len() - 1))
 }
 
 pub enum Check<T> {
@@ -123,6 +134,10 @@ pub trait Form<T> {
         "&Save"
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx);
+    /// Vrai pour accepter sans passer par le bouton.
+    fn accepted(&self) -> bool {
+        false
+    }
     fn check(&mut self, cx: &mut Cx) -> Check<T>;
 }
 
@@ -142,7 +157,7 @@ impl<T> Dialog<T> {
     /// `None` : toujours ouvert ; `Some(None)` : annulé.
     pub fn show(&mut self, ctx: &Context, cx: &mut Cx) -> Option<Option<T>> {
         let form = &mut self.form;
-        let ((save, cancel), escape) = modal(ctx, self.id, &form.title(), form.width(), |ui| {
+        let shown = modal(ctx, self.id, &form.title(), form.width(), |ui| {
             let most = ctx.content_rect().height() - 130.0;
             ScrollArea::vertical().max_height(most).show(ui, |ui| form.ui(ui, cx));
             ui.add_space(4.0);
@@ -153,13 +168,14 @@ impl<T> Dialog<T> {
             })
             .inner
         });
-        if save {
+        let (save, cancel) = shown.inner;
+        if save || shown.enter || self.form.accepted() {
             match self.form.check(cx) {
                 Check::Done(t) => return Some(Some(t)),
                 Check::Bad(text) => cx.alert(text),
                 Check::Ask(text, t) => self.question = Some((text, t)),
             }
-        } else if cancel || escape {
+        } else if cancel || shown.escape {
             return Some(None);
         }
         let answer = self.question.as_ref().and_then(|(text, _)| message(ctx, "question", text, &["Yes", "No"]));
@@ -235,6 +251,10 @@ impl Picker {
             ctx.request_repaint()
         });
     }
+    /// Pas encore de réponse.
+    pub fn waiting(&self) -> bool {
+        self.0.is_some()
+    }
     /// Les fichiers choisis, une seule fois.
     pub fn poll(&mut self, cx: &mut Cx) -> Option<Vec<PathBuf>> {
         let found = self.0.as_ref()?.0.try_recv().ok()?;
@@ -267,7 +287,8 @@ pub fn group<R>(ui: &mut Ui, title: &str, content: impl FnOnce(&mut Ui) -> R) ->
         .show(ui, |ui| {
             ui.take_available_width();
             ui.label(RichText::new(tr!(title)).small().strong());
-            content(ui)
+            // Pour les lecteurs d'écran : un champ sans nom prend celui du groupe.
+            ui.name_inputs(tr!(title), content)
         })
         .inner
 }
@@ -568,6 +589,7 @@ pub fn table(
     events
 }
 
+type CellText<E> = Box<dyn Fn(&E, usize) -> String>;
 type Editor<E> = Box<dyn Fn(&E) -> Box<dyn Form<E>>>;
 
 /// Tableau avec Ajouter / Modifier / Enlever / Vider / Monter / Descendre.
@@ -575,7 +597,7 @@ pub struct ListEditor<E> {
     pub rows: Vec<E>,
     pub selection: Selection,
     columns: Vec<(&'static str, f32)>,
-    text: Box<dyn Fn(&E, usize) -> String>,
+    text: CellText<E>,
     editor: Editor<E>,
     fresh: E,
     open: Option<(Option<usize>, Dialog<E>)>,
@@ -649,6 +671,138 @@ impl<E: Clone + 'static> ListEditor<E> {
             }
             self.open = None
         }
+    }
+}
+
+// ---------------------------------------------------------------- images
+
+/// Image affichée, dont les pixels peuvent changer.
+#[derive(Default)]
+pub struct Picture {
+    texture: Option<TextureHandle>,
+}
+impl Picture {
+    /// Pixels 0xRRGGBB, opaques.
+    pub fn set(&mut self, ctx: &Context, w: i32, h: i32, px: &[u32], options: TextureOptions) {
+        let color = |c: &u32| {
+            let [b, g, r, _] = c.to_le_bytes();
+            Color32::from_rgb(r, g, b)
+        };
+        self.put(ctx, ColorImage::new([w as usize, h as usize], px.iter().map(color).collect()), options)
+    }
+    pub fn put(&mut self, ctx: &Context, image: ColorImage, options: TextureOptions) {
+        match &mut self.texture {
+            Some(t) if t.resolution() == image.resolution() => t.set(image, options),
+            t => *t = Some(ctx.load_texture("image", image, options)),
+        }
+    }
+    pub fn paint(&self, p: &Painter, r: Rect, tint: Color32) {
+        if let Some(t) = &self.texture {
+            p.image(t.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), tint);
+        }
+    }
+    /// Dans cette place, sans la déformer.
+    pub fn show(&self, ui: &mut Ui, size: Vec2) -> Response {
+        let (r, response) = ui.allocate_exact_size(size, Sense::hover());
+        if let Some(t) = &self.texture {
+            let s = t.resolution_vec2();
+            self.paint(ui.painter(), Rect::from_center_size(r.center(), s * (size / s).min_elem().min(1.0)), Color32::WHITE)
+        }
+        response
+    }
+}
+pub fn color_image(i: &image::RgbaImage) -> ColorImage {
+    ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i.as_raw())
+}
+
+/// Texte d'un bouton qui laisse de la place à une image, à gauche.
+pub fn indented(text: &str, by: f32) -> text::LayoutJob {
+    let mut job = text::LayoutJob::default();
+    job.append(text, by, TextFormat { font_id: FontId::proportional(13.0), color: Color32::PLACEHOLDER, ..Default::default() });
+    job
+}
+
+pub fn color32(c: u32) -> Color32 {
+    let [b, g, r, _] = c.to_le_bytes();
+    Color32::from_rgb(r, g, b)
+}
+fn packed(c: Color32) -> u32 {
+    u32::from(c.r()) << 16 | u32::from(c.g()) << 8 | u32::from(c.b())
+}
+
+/// Bouton de couleur : palette et code hexadécimal. Avec `auto`, un clic droit remet la couleur automatique.
+pub fn color_button(ui: &mut Ui, name: &str, c: &mut u32, auto: Option<u32>) -> Response {
+    let automatic = *c > 0xFF_FFFF;
+    let text = match auto {
+        Some(_) if automatic => indented("Auto", 0.0),
+        Some(_) => indented("", 0.0),
+        None => indented(name, 22.0),
+    };
+    let mut r = ui.add(Button::new(text).min_size(vec2(if auto.is_some() { 54.0 } else { ui.available_width() }, 24.0)));
+    r.widget_info(|| WidgetInfo::labeled(Role::Button, true, name));
+    if !automatic {
+        let at = Rect::from_min_size(r.rect.min + vec2(5.0, 4.0), vec2(if auto.is_some() { r.rect.width() - 10.0 } else { 18.0 }, r.rect.height() - 8.0));
+        ui.painter().rect(at, 2.0, color32(*c), Stroke::new(1.0, Color32::from_gray(120)), StrokeKind::Inside);
+    }
+    let before = *c;
+    Popup::menu(&r).close_behavior(PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+        ui.spacing_mut().slider_width = 220.0;
+        let mut v = color32(auto.filter(|_| automatic).unwrap_or(*c));
+        if color_picker::color_picker_color32(ui, &mut v, color_picker::Alpha::Opaque) {
+            *c = packed(v)
+        }
+        let id = ui.scope_id().with("hex");
+        let now = format!("#{:06X}", packed(v));
+        let mut typed = ui.data(|d| d.get_temp::<String>(id)).unwrap_or(now.clone());
+        let edit = ui.add(TextEdit::singleline(&mut typed).font(TextStyle::Monospace).desired_width(90.0));
+        let code = typed.trim().trim_start_matches('#');
+        if edit.changed()
+            && code.len() == 6
+            && let Ok(v) = u32::from_str_radix(code, 16)
+        {
+            *c = v
+        }
+        // en dehors de la saisie, le champ suit la palette
+        ui.data_mut(|d| {
+            if edit.has_focus() {
+                d.insert_temp(id, typed);
+            } else {
+                d.remove::<String>(id)
+            }
+        })
+    });
+    if auto.is_some() {
+        if r.secondary_clicked() {
+            *c = rustine_core::skin::AUTO
+        }
+        r = r.on_hover_text(tr!("Right-click to restore automatic color."));
+    }
+    if *c != before {
+        r.mark_changed()
+    }
+    r
+}
+
+/// Demande un nom.
+pub struct NameForm {
+    pub title: &'static str,
+    pub text: String,
+}
+impl Form<String> for NameForm {
+    fn title(&self) -> String {
+        tr!(self.title).into()
+    }
+    fn width(&self) -> f32 {
+        360.0
+    }
+    fn save_label(&self) -> &'static str {
+        "&OK"
+    }
+    fn ui(&mut self, ui: &mut Ui, _: &mut Cx) {
+        row(ui, "Name", |ui| text(ui, &mut self.text));
+    }
+    fn check(&mut self, _: &mut Cx) -> Check<String> {
+        Check::Done(self.text.trim().into())
     }
 }
 

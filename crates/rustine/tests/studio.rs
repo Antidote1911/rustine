@@ -127,4 +127,32 @@ fn translations() {
             assert_eq!(en.matches(&mark).count(), fr.matches(&mark).count(), "{en}")
         }
     }
+    // Chaque texte du code est traduit, et chaque traduction sert.
+    let mut code = String::new();
+    let mut folders = vec![std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/src"))];
+    folders.push(concat!(env!("CARGO_MANIFEST_DIR"), "/../rustine-core/src").into());
+    while let Some(d) = folders.pop() {
+        for p in std::fs::read_dir(d).unwrap().map(|e| e.unwrap().path()) {
+            if p.is_dir() {
+                folders.push(p)
+            } else if !p.ends_with("i18n.rs") {
+                code += &std::fs::read_to_string(p).unwrap()
+            }
+        }
+    }
+    let literal = regex::Regex::new(r#"(tr!\(|row\(ui, |group\((?:ui|&mut ui\[.\]), |check\((?:ui|u), [^,]+, |note\(\s*ui,\s*|bad\(|label\(|button\()"((?:[^"\\]|\\.)*)""#).unwrap();
+    let plain = |s: &str| s.replace("\\n", "\n").replace("\\\"", "\"").replace("\\\\", "\\");
+    let names = ["OpenType", "Linux", "Windows", "PNG", "URL", "X", "Y", "...", "CRC32", "MD5"];
+    let missing: Vec<String> = literal
+        .captures_iter(&code)
+        .filter(|c| !(c[1].starts_with("button") && !c[2].contains('&')))
+        .map(|c| plain(&c[2]))
+        .filter(|t| t.chars().any(char::is_alphabetic) && !keys.contains(t.as_str()) && !names.iter().any(|n| t.starts_with(n)))
+        .collect();
+    assert!(missing.is_empty(), "sans traduction : {missing:#?}");
+    let core = [rustine_core::model::MODULE_TITLES, &rustine_core::model::KNOWN_FOLDER_NAMES, &rustine_core::skin::EFFECT_NAMES].concat();
+    let fields = ["Application", "Patcher Caption", "Author", "Release Date", "Release Info", "Scrolltext", "About Box Message"];
+    let versions: Vec<&str> = rustine_core::model::WINDOWS_VERSIONS.iter().map(|v| v.0).collect();
+    let idle: Vec<_> = keys.iter().filter(|k| !code.contains(&format!("{k:?}")) && !core.contains(k) && !fields.contains(k) && !versions.contains(k)).collect();
+    assert!(idle.is_empty(), "jamais utilisées : {idle:#?}")
 }

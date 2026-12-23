@@ -16,6 +16,20 @@ rustine-render = { path = "crates/rustine-render" }
 lto = true
 codegen-units = 1
 
+# Le rendu et la musique sont trop lents sans optimisation, même pour des tests.
+[profile.dev]
+opt-level = 1
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+# Pour essayer un changement sans attendre l’optimisation complète.
+[profile.quick]
+inherits = "release"
+lto = false
+codegen-units = 32
+incremental = true
+
 # Modèles des patchs : le plus petit possible.
 [profile.stub]
 inherits = "release"
