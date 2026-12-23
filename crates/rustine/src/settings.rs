@@ -125,7 +125,7 @@ impl Folders {
         self.config.join("settings.json")
     }
     pub fn recovery(&self) -> PathBuf {
-        self.data.join("unsaved.nopi")
+        self.data.join("unsaved.rustine")
     }
     pub fn skins(&self) -> PathBuf {
         self.data.join("skins")

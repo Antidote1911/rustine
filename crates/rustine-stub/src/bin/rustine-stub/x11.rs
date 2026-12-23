@@ -132,7 +132,7 @@ impl Window {
         // Écrans haute densité : agrandissement entier, aux pixels nets.
         let (sw, sh) = (i32::from(s.width_in_pixels), i32::from(s.height_in_pixels));
         let dense = if sh >= 1800 && sw >= look.width * 3 { 2 } else { 1 };
-        let scale = std::env::var("NOPI_SCALE").map_or(dense, |v| v.parse().unwrap_or(1));
+        let scale = std::env::var("RUSTINE_SCALE").map_or(dense, |v| v.parse().unwrap_or(1));
         let scale = if (1..=4).contains(&scale) { scale } else { 1 };
         let (w, h) = (look.width * scale, look.height * scale);
 

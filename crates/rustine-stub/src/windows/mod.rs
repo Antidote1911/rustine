@@ -275,7 +275,7 @@ pub fn replace_file(source: &Path, target: &Path, used: bool) -> Result<(), Stri
         if result.is_err() && used {
             // Programme lancé : l'ancien fichier est écarté, puis effacé tout de suite ou au redémarrage.
             let free = |p: &Vec<u16>| GetFileAttributesW(p.as_ptr()) == INVALID_FILE_ATTRIBUTES || DeleteFileW(p.as_ptr()) != 0;
-            let names = (1..100).map(|i| paths::appended(target, &if i == 1 { ".nopi-old".into() } else { format!(".nopi-old{i}") }));
+            let names = (1..100).map(|i| paths::appended(target, &if i == 1 { ".rustine-old".into() } else { format!(".rustine-old{i}") }));
             if let Some(old) = names.map(wide).find(free)
                 && MoveFileExW(to.as_ptr(), old.as_ptr(), 0) != 0
             {

@@ -22,7 +22,7 @@ impl Bench {
         let dir = tempfile::tempdir().unwrap();
         let f = folders(dir.path());
         Settings { french: false, welcome: false, ..Default::default() }.save(&f.settings());
-        let p = dir.path().join("p.nopi");
+        let p = dir.path().join("p.rustine");
         std::fs::write(&p, project_to_json(project)).unwrap();
         let mut s = Studio::new(f, Some(&p));
         s.cx.scripted = Some(Default::default());
@@ -429,7 +429,7 @@ fn looks_and_dialogs() {
     b.answer(&[&mine]);
     b.click("My skins");
     b.click("Save this look...");
-    assert!(mine.with_extension("nopiskin").is_file());
+    assert!(mine.with_extension("rustineskin").is_file());
     b.click("Neon");
     b.click("My skins");
     b.click("Skin gallery...");
@@ -480,23 +480,23 @@ fn save_open_create_and_quit() {
     b.answer(&[&dir.join("neuf")]);
     b.keys(Modifiers::COMMAND | Modifiers::SHIFT, Key::S);
     assert!(!b.studio().document.dirty());
-    assert!(dir.join("neuf.nopi").is_file(), "{}", b.shown());
-    assert!(read_project(&dir.join("neuf.nopi")).unwrap().modules.is_empty());
+    assert!(dir.join("neuf.rustine").is_file(), "{}", b.shown());
+    assert!(read_project(&dir.join("neuf.rustine")).unwrap().modules.is_empty());
     // projet modifié : ouvrir pose la question ; « Cancel » garde tout
     b.click("Midnight");
-    b.answer(&[&dir.join("p.nopi")]);
+    b.answer(&[&dir.join("p.rustine")]);
     b.keys(Modifiers::COMMAND, Key::O);
     b.click("Cancel");
     assert!(b.studio().document.dirty());
-    b.answer(&[&dir.join("p.nopi")]);
+    b.answer(&[&dir.join("p.rustine")]);
     b.keys(Modifiers::COMMAND, Key::O);
     b.click("Yes");
     assert_eq!(b.project().modules, project.modules);
-    assert_eq!(read_project(&dir.join("neuf.nopi")).unwrap().info.skin, rustine_core::skin::Skin::preset(7));
+    assert_eq!(read_project(&dir.join("neuf.rustine")).unwrap().info.skin, rustine_core::skin::Skin::preset(7));
     assert_eq!(b.studio().cx.settings.recent.len(), 2);
     // un fichier illisible est signalé, sans perdre le projet
-    std::fs::write(dir.join("faux.nopi"), "{}").unwrap();
-    b.answer(&[&dir.join("faux.nopi")]);
+    std::fs::write(dir.join("faux.rustine"), "{}").unwrap();
+    b.answer(&[&dir.join("faux.rustine")]);
     b.keys(Modifiers::COMMAND, Key::O);
     assert!(b.studio().cx.alerting());
     b.key(Key::Enter);

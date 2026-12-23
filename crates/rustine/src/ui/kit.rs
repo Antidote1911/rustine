@@ -11,7 +11,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 
-pub const TARGET_HELP: &str = "Examples for target filenames:\n  targetfile.exe\n  subfolder/targetfile.exe\n  %windir%\\system32\\targetfile.exe\n  %HOME%/.config/app.conf   (Linux)\n  *.exe or *   (the user selects the file)\n  %nopi_last_path%/myfile.exe\n  %nopi_last_file%";
+pub const TARGET_HELP: &str = "Examples for target filenames:\n  targetfile.exe\n  subfolder/targetfile.exe\n  %windir%\\system32\\targetfile.exe\n  %HOME%/.config/app.conf   (Linux)\n  *.exe or *   (the user selects the file)\n  %rustine_last_path%/myfile.exe\n  %rustine_last_file%";
 
 /// Ce que tous les dialogues partagent.
 pub struct Cx {

@@ -5,19 +5,17 @@
 *An old-school patcher, in Rust.*
 
 A studio that creates patches for **Linux and Windows**. It runs on both, in English or French (*Info > Preferences*), and
-produces one standalone executable per platform. It is a complete Rust port of [Nopi](https://github.com/Antidote1911/nopi-patcher):
-same modules, same patch window, same `.nopi` projects and `.nopiskin` skins.
+produces one standalone executable per platform.
+Projects are `.rustine` files and skins `.rustineskin` files.
 
 **[Manual](docs/manual.html)**: every module explained, with fifteen example projects, in English and French. Also in the studio: *Info > Manual*.
 
-## Differences with Nopi
+## Good to know
 
 - Everything is Rust: no Qt, no C library. The studio is one file that contains the patch templates and the manual.
-- The studio uses egui, so it looks a little different from the Qt one. The patch window is the same, down to the pixel.
-- Patches need **Windows 10 or later** (Nopi: Windows 7), because of the Rust standard library.
-- Regular expressions use `fancy-regex` instead of PCRE2, with the same results on common patterns. Refused when the patch is created: recursion and subroutine calls (`(?R)`, `(?1)`, `(?&name)`), `(?|…)`, verbs (`(*SKIP)`, `(*UTF)`…), `\X` and PCRE-only properties (`\p{Xan}`). Three differences stay silent: `\w` does not match digits such as `²`, `a{1, 2}` with a space is not a repetition, and `$` does not stand between `\r` and `\n` (so `\r?$` leaves the `\r` in place).
-- New: the studio language follows the system at first, language and theme change at once, Ctrl+wheel zooms the preview, and the manual opens from the studio.
-- The studio also exists for Windows.
+- Patches need **Windows 10 or later**, because of the Rust standard library.
+- Regular expressions use `fancy-regex`, with the same results as PCRE2 on common patterns. Refused when the patch is created: recursion and subroutine calls (`(?R)`, `(?1)`, `(?&name)`), `(?|…)`, verbs (`(*SKIP)`, `(*UTF)`…), `\X` and PCRE-only properties (`\p{Xan}`). Three differences stay silent: `\w` does not match digits such as `²`, `a{1, 2}` with a space is not a repetition, and `$` does not stand between `\r` and `\n` (so `\r?$` leaves the `\r` in place).
+- The studio language follows the system at first, language and theme change at once, and Ctrl+wheel zooms the preview.
 
 ## Download
 
@@ -67,7 +65,7 @@ The central panel is a visual editor: it shows the patch exactly as it will be.
   They snap to each other, unless *Alt* is held. The information and the buttons cannot be hidden.
 - **Window size**: pull its right edge, bottom edge or corner (360 x 300 to 1200 x 900); the blocks follow.
 - **Colors, background effect, pictures** (background and logo) in the *Look* panel. Ctrl+Z undoes.
-- **My skins**: saves the look, pictures included, to a `.nopiskin` file to reuse or share.
+- **My skins**: saves the look, pictures included, to a `.rustineskin` file to reuse or share.
 
 ### Studio tools
 
@@ -120,7 +118,7 @@ Known limits: this is **detection**, not prevention. It holds up against a hex e
 | Loader | launches a program and modifies it in memory, without touching the file |
 
 Variables in paths: those of the system (`%windir%`, `%HOME%`...), those of *Get Registry Paths* and *Set Folder*, and
-`%nopi_last_file%`, `%nopi_last_path%`, `%nopi_cmd_var%`.
+`%rustine_last_file%`, `%rustine_last_path%`, `%rustine_cmd_var%`.
 
 ### Patch already applied
 
@@ -156,14 +154,14 @@ Added files are removed if they have not changed. The patch always backs up a fi
 
 If the restore fails halfway (access denied, disk full, locked file, cancellation), everything is put back as it was and the backups stay: you can try
 again. What can't be restored, such as a file changed since or a missing backup, is reported and does not prevent the rest. During the operation,
-`*.nopi-undo` copies take some space next to the files; they would only remain after a power failure.
+`*.rustine-undo` copies take some space next to the files; they would only remain after a power failure.
 
 Folders created by the patch are removed if they are empty. To recognize them, as well as the added files, the patch leaves a hidden
-`.nopi-added` file in the destination folder. Restore removes it.
+`.rustine-added` file in the destination folder. Restore removes it.
 
 The patch remembers the folders and files chosen by the user: Restore does not ask again, and also removes the files exported with *select exportpath*.
-If several copies of the program were patched, it asks which one to restore. These paths stay on the computer, in `~/.local/share/nopi` or
-`%LOCALAPPDATA%\nopi`, and are erased after the restore. A patch rebuilt with other modules has its own memory.
+If several copies of the program were patched, it asks which one to restore. These paths stay on the computer, in `~/.local/share/rustine` or
+`%LOCALAPPDATA%\rustine`, and are erased after the restore. A patch rebuilt with other modules has its own memory.
 
 A deleted or moved file goes back to its place, unless it was moved in a loop.
 
@@ -183,7 +181,7 @@ The *Icon* box in the *Output* panel accepts .ico, .png, .svg... On Windows it a
 ## Protecting a patch
 
 In **Output**, check **Protect patch (Ed25519)** before creating the patch with F9. The box is unchecked on first launch.
-The studio remembers this choice independently of compression and of the `.nopi` project. Patches already created are left unchanged.
+The studio remembers this choice independently of compression and of the `.rustine` project. Patches already created are left unchanged.
 
 The studio generates one key per executable. Only the public key is embedded in the template. After adding the icon, the optional compression and the project,
 the studio signs the whole and wipes the private key from memory. Any later change to the file invalidates the signature.
@@ -203,12 +201,12 @@ Patch: `/silent`, `/restore`, `/overwrite`, `/startupworkdir <folder>`, `/setvar
 `/log` writes the log to a file at the end, replacing the file if it exists. In the window, the *Log* tab offers *Copy* and *Save*. The text starts with the
 patch name, the date, the system and the Rustine version. It contains file paths, so often the user name: read it before posting it. A patch in loader mode ignores `/log`.
 
-Creator: `rustine --build-linux patch --build-windows patch.exe project.nopi`
+Creator: `rustine --build-linux patch --build-windows patch.exe project.rustine`
 
 On the command line, add `--protect` to enable protection. The creator writes the checksums of the signed files to standard output.
 
 ```sh
-rustine --protect --build-linux patch --build-windows patch.exe project.nopi > SHA256SUMS
+rustine --protect --build-linux patch --build-windows patch.exe project.rustine > SHA256SUMS
 sha256sum --check SHA256SUMS
 ```
 

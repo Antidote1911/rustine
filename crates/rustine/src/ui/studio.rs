@@ -24,7 +24,7 @@ use std::rc::Rc;
 use std::sync::mpsc::channel;
 use std::time::{Duration, Instant};
 
-const PROJECTS: &str = "Nopi projects (*.nopi);;All files (*)";
+const PROJECTS: &str = "Rustine projects (*.rustine *.nopi);;All files (*)";
 const TRACKERS: &str = "Tracker modules (*.xm *.mod *.s3m *.XM *.MOD *.S3M);;All files (*)";
 const PICTURES: &str = "Images (*.ico *.png *.svg *.bmp *.jpg *.jpeg *.gif *.webp);;All files (*)";
 
@@ -337,19 +337,19 @@ impl Studio {
             None => {
                 let clean = |c: char| if c.is_alphanumeric() || " _.-".contains(c) { c } else { '_' };
                 let name: String = one_line(&self.document.project.info.application).chars().map(clean).collect();
-                format!("{}.nopi", if name.is_empty() { "project" } else { &name })
+                format!("{}.rustine", if name.is_empty() { "project" } else { &name })
             }
         };
         self.pick(Want::Save(name), "Save", "projects", tr!(PROJECTS).into(), move |s, found| {
             let mut p = found[0].clone();
             let added = p.extension().is_none();
             if added {
-                p.set_extension("nopi");
+                p.set_extension("rustine");
             }
             let go = move |s: &mut Self| write(s, &p);
             // le sélecteur n'a demandé que pour le nom sans extension
-            if added && found[0].with_extension("nopi").exists() {
-                let text = tr!("Replace %1?", paths::file_name(&found[0].with_extension("nopi")));
+            if added && found[0].with_extension("rustine").exists() {
+                let text = tr!("Replace %1?", paths::file_name(&found[0].with_extension("rustine")));
                 s.ask(text, &["Yes", "No"], move |s, answer| {
                     if answer == 0 && go(s) {
                         then(s)
@@ -683,11 +683,11 @@ impl Studio {
         let _ = std::fs::create_dir_all(&folder);
         self.cx.settings.dirs.insert("skins-saved".into(), folder);
         let skin = self.look.info.skin.clone();
-        let kinds = format!("{} (*.nopiskin)", tr!("Skin"));
-        self.pick(Want::Save("skin.nopiskin".into()), "Save this look...", "skins-saved", kinds, move |s, found| {
+        let kinds = format!("{} (*.rustineskin)", tr!("Skin"));
+        self.pick(Want::Save("skin.rustineskin".into()), "Save this look...", "skins-saved", kinds, move |s, found| {
             let mut p = found[0].clone();
-            if p.extension().is_none_or(|x| x != "nopiskin") {
-                p = paths::appended(&p, ".nopiskin")
+            if p.extension().is_none_or(|x| x != "rustineskin") {
+                p = paths::appended(&p, ".rustineskin")
             }
             s.write_new(&found[0], p, move |p| write_skin(p, &skin).map_err(|e| e.to_string()))
         })
@@ -737,7 +737,7 @@ impl Studio {
             Request::SaveSkin => self.save_skin(),
             Request::OpenSkin(Some(p)) => self.open_skin(&p),
             Request::OpenSkin(None) => {
-                let kinds = format!("{} (*.nopiskin)", tr!("Skin"));
+                let kinds = format!("{} (*.rustineskin *.nopiskin)", tr!("Skin"));
                 self.pick(Want::File, "Open a skin...", "skins", kinds, |s, found| s.open_skin(&found[0]))
             }
             Request::Image { logo } => self.choose_image(logo),

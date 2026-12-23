@@ -1,7 +1,5 @@
 # Third-party parts
 
-Rustine is a Rust port of [Nopi](https://github.com/Antidote1911/nopi-patcher), GPL v3.
-
 | Part | Where | License |
 |---|---|---|
 | libxm, ported to Rust | `crates/rustine-music` | [WTFPL](licenses/libxm.txt) |

@@ -28,7 +28,7 @@ pub struct Document {
 pub fn json_error(e: JsonError) -> String {
     match e {
         JsonError::Syntax(s) => s,
-        JsonError::NotAProject => tr!("This is not a .nopi project.\n(Projects of the original dUP 2 are not supported.)").into(),
+        JsonError::NotAProject => tr!("This is not a .rustine project.\n(Projects of the original dUP 2 are not supported.)").into(),
         JsonError::Newer => tr!("This project was made with a newer version.").into(),
         JsonError::UnknownModule(m) => format!("{}{m}", tr!("Unknown module: ")),
     }
@@ -117,7 +117,7 @@ impl Document {
         let folder = folders.versions(&path);
         if let Some(old) = read_file(&path).filter(|old| *old != data && old.starts_with(b"{")) {
             let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_millis();
-            let kept = fs::create_dir_all(&folder).and_then(|()| write_whole(&folder.join(format!("{now:015}.nopi")), &old, false));
+            let kept = fs::create_dir_all(&folder).and_then(|()| write_whole(&folder.join(format!("{now:015}.rustine")), &old, false));
             kept.map_err(|_| tr!("Could not save the previous version."))?
         }
         write_whole(&path, &data, false).map_err(|e| format!("{}\n{e}", tr!("Failed to save project!")))?;
@@ -147,7 +147,7 @@ pub fn versions(folder: &Path) -> Vec<(PathBuf, SystemTime)> {
     let files = fs::read_dir(folder).into_iter().flatten().flatten().map(|e| e.path());
     let dated = |p: PathBuf| {
         let millis = p.file_stem()?.to_str()?.parse().ok()?;
-        let named = p.extension().is_some_and(|x| x == "nopi");
+        let named = rustine_core::json::is_project_file(&p);
         named.then(|| (p, SystemTime::UNIX_EPOCH + std::time::Duration::from_millis(millis)))
     };
     let mut out: Vec<_> = files.filter_map(dated).collect();

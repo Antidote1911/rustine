@@ -11,8 +11,8 @@ export XDG_CONFIG_HOME=$work/config XDG_DATA_HOME=$work/data
 fails=0
 check() { if eval "$1"; then echo "ok   $2"; else echo "FAIL $2 : $1"; fails=$((fails + 1)); fi; }
 
-cat > p.nopi <<'J'
-{"format":"nopi","version":1,"info":{"caption":"Test","application":"App 1.0"},"modules":[
+cat > p.rustine <<'J'
+{"format":"rustine","version":1,"info":{"caption":"Test","application":"App 1.0"},"modules":[
  {"module":"searchReplace","target":"bin.dat","keepTime":true,"entries":[{"search":"DE AD ?? EF","replace":"?? ?? 00 ??","match":0}]},
  {"module":"offsetPatch","target":"off.dat","oldSize":"0x4","entries":[{"offset":"0x1","old":66,"new":88}]},
  {"module":"textPatch","target":"conf.ini","entries":[{"find":"^licence=.*$","replace":"licence=1","regex":true}]},
@@ -34,15 +34,15 @@ verify() {
     check '[ "$(xxd -p t/conf.ini)" = "$(printf "x=1\r\nlicence=1\r\ny=2\r\n" | xxd -p)" ]' "$1 texte"
     check '[ "$(cat t/sub/né.txt)" = ok ]' "$1 fichier joint"
     check '[ ! -e t/skipped.txt ]' "$1 événement"
-    check '! ls t | grep -q nopi-tmp' "$1 aucun reste"
+    check '! ls t | grep -q rustine-tmp' "$1 aucun reste"
 }
 restored() { # $1 : nom ; après /restore, tout est comme avant le patch
     check '[ "$(xxd -p t/bin.dat)" = 6161dead11ef7a7a ] && [ "$(cat t/off.dat)" = ABCD ]' "$1 restauration des octets"
     check '[ "$(xxd -p t/conf.ini)" = "$(printf "x=1\r\nlicence=0\r\ny=2\r\n" | xxd -p)" ]' "$1 restauration du texte"
     check '[ "$(date -r t/bin.dat +%F)" = 2001-02-03 ]' "$1 restauration de la date"
-    check '[ ! -e t/sub/né.txt ] && ! ls t | grep -q "bak\|nopi-tmp"' "$1 fichier ajouté et sauvegardes retirés"
+    check '[ ! -e t/sub/né.txt ] && ! ls t | grep -q "bak\|rustine-tmp"' "$1 fichier ajouté et sauvegardes retirés"
 }
-"$rustine" --build-linux patch --build-windows patch.exe p.nopi || { echo "FAIL création"; exit 1; }
+"$rustine" --build-linux patch --build-windows patch.exe p.rustine || { echo "FAIL création"; exit 1; }
 
 if [ "$part" = linux ]; then
 prepare
@@ -69,7 +69,7 @@ check "[ $code != 0 ] && [ \"\$(cat t/sub/né.txt)\" = autre ]" "linux fichier j
 fi
 
 if command -v upx > /dev/null; then
-    "$rustine" --packer "upx -q -1 %s" --build-linux packed --build-windows packed.exe p.nopi
+    "$rustine" --packer "upx -q -1 %s" --build-linux packed --build-windows packed.exe p.rustine
     check '[ $(stat -c %s packed) -lt $(stat -c %s patch) ] && [ $(stat -c %s packed.exe) -lt $(stat -c %s patch.exe) ]' "upx plus petit"
     if [ "$part" = linux ]; then
         prepare; cp packed t/; t/packed /silent > log; code=$?
@@ -79,8 +79,8 @@ if command -v upx > /dev/null; then
 fi
 
 # Modules venus des plugins de dUP 2, et icône.
-cat > g.nopi <<J
-{"format":"nopi","version":1,"info":{"icon":"$(base64 -w0 "$src/../crates/rustine-stub/resources/stub.ico")"},"modules":[
+cat > g.rustine <<J
+{"format":"rustine","version":1,"info":{"icon":"$(base64 -w0 "$src/../crates/rustine-stub/resources/stub.ico")"},"modules":[
  {"module":"fileTime","target":"a.x","variable":"t"},
  {"module":"findNextFile","folder":"","name":"*.x","variable":"f","subfolders":true},
  {"module":"event","when":0,"stop":false,"steps":3},
@@ -115,16 +115,16 @@ plugins() { # $1 nom, $2... : commande
     check '[ "$(cat g/a.x g/sub/b.x g/c.y)" = AAC ] && [ ! -e g/new/a.x ]' "$name fichiers remis"
     [ $fails = 0 ] || cat log log2
 }
-"$rustine" --build-linux gp --build-windows gp.exe g.nopi
+"$rustine" --build-linux gp --build-windows gp.exe g.rustine
 # Destinations : cible, dossiers du système, dossier cherché, dossier demandé.
-cat > d.nopi <<'J'
-{"format":"nopi","version":1,"info":{},"modules":[
+cat > d.rustine <<'J'
+{"format":"rustine","version":1,"info":{},"modules":[
  {"module":"offsetPatch","target":"app/game.exe","entries":[{"offset":"0x0","old":65,"new":66}]},
  {"module":"setFolder","variable":"mods","contains":"pak.dir","ask":false,"entries":[{"from":0,"path":"absent"},{"from":0,"path":"app/game.exe","subfolder":"data\\\\v1"}]},
  {"module":"attachedFile","path":"plugins/fr/é.txt","data":"b2s=","to":2,"base":"app/game.exe"},
  {"module":"attachedFile","path":"new/m.txt","data":"b2s=","to":4,"base":"mods"},
- {"module":"attachedFile","path":"nopi-test/k.txt","data":"b2s=","to":3,"known":1},
- {"module":"attachedFile","path":"nopi-test/d.txt","data":"b2s=","to":3,"known":2},
+ {"module":"attachedFile","path":"rustine-test/k.txt","data":"b2s=","to":3,"known":1},
+ {"module":"attachedFile","path":"rustine-test/d.txt","data":"b2s=","to":3,"known":2},
  {"module":"attachedFile","path":"app/keep.txt","data":"b2s=","ifExists":3},
  {"module":"attachedFolder","path":"tree","to":2,"base":"app/game.exe","ifExists":4,"files":[
   {"path":"run.sh","data":"b2s=","executable":true},{"path":"a/é/x.txt","data":"b2s="}],"emptyFolders":["void"]}]}
@@ -135,14 +135,14 @@ destinations() { # $1 nom, $2 dossier des réglages, $3 données locales, $4... 
     "$@" /silent > log 2>&1; code=$?
     check "[ $code = 0 ]" "$name destinations, code de sortie"
     check '[ "$(cat d/app/plugins/fr/é.txt d/app/data/v1/new/m.txt)" = okok ]' "$name à côté d'une cible, dossier cherché"
-    check "[ \"\$(cat '$config/nopi-test/k.txt' '$local_data/nopi-test/d.txt')\" = okok ]" "$name dossiers du système"
+    check "[ \"\$(cat '$config/rustine-test/k.txt' '$local_data/rustine-test/d.txt')\" = okok ]" "$name dossiers du système"
     check '[ "$(cat d/app/tree/run.sh "d/app/tree/a/é/x.txt" "d/app/keep (1).txt" d/app/keep.txt)" = okokokmoi ] && [ -d d/app/tree/void ]' "$name dossier joint, fichier renommé"
     "$@" /silent /restore > log2 2>&1; code=$?
     check '[ "$(cd d/app && find . | sort | tr "\n" " ")" = ". ./data ./data/v1 ./data/v1/pak.dir ./game.exe ./keep.txt " ]' "$name dossiers créés enlevés, et eux seuls"
-    check "[ $code = 0 ] && [ ! -e d/app/plugins/fr/é.txt ] && [ ! -e d/app/data/v1/new/m.txt ] && [ ! -e '$config/nopi-test' ] && [ ! -e '$local_data/nopi-test' ]" "$name destinations, restauration"
+    check "[ $code = 0 ] && [ ! -e d/app/plugins/fr/é.txt ] && [ ! -e d/app/data/v1/new/m.txt ] && [ ! -e '$config/rustine-test' ] && [ ! -e '$local_data/rustine-test' ]" "$name destinations, restauration"
     [ $fails = 0 ] || cat log log2
 }
-"$rustine" --build-linux dp --build-windows dp.exe d.nopi || { echo "FAIL création"; exit 1; }
+"$rustine" --build-linux dp --build-windows dp.exe d.rustine || { echo "FAIL création"; exit 1; }
 if [ "$part" = linux ]; then
 mkdir -p home config; echo 'XDG_DOCUMENTS_DIR="$HOME/Mes documents"' > config/user-dirs.dirs
 destinations linux "$work/config" "$work/data" d/dp
@@ -160,18 +160,18 @@ if unshare --map-root-user --map-auto chown 1:1 owned 2> /dev/null; then
     check 'grep -q "PATCHING DONE" log && grep -q "FILES RESTORED" log && ! grep -q "^autre" log' "linux root : fichiers rendus à l'utilisateur"
     [ $fails = 0 ] || cat log
 else echo "pas d'espace de noms utilisateur : propriétaire des fichiers non vérifié"; fi
-cat > q.nopi <<'J'
-{"format":"nopi","version":1,"info":{},"modules":[
+cat > q.rustine <<'J'
+{"format":"rustine","version":1,"info":{},"modules":[
  {"module":"attachedFile","path":"1.txt","data":"b2s=","to":5},{"module":"attachedFile","path":"s/2.txt","data":"b2s=","to":5},
  {"module":"attachedFile","path":"3.txt","data":"b2s=","to":3,"known":3}]}
 J
-"$rustine" --build-linux qp q.nopi; mkdir -p asked
+"$rustine" --build-linux qp q.rustine; mkdir -p asked
 printf 'y\nasked\n' | HOME=$work/home ./qp /console > log 2>&1; code=$?
 check '[ $code = 0 ] && [ "$(cat asked/1.txt asked/s/2.txt "home/Mes documents/3.txt")" = okokok ]' "linux dossier demandé une seule fois, Documents traduit"
 printf 'y\n' | HOME=$work/home ./qp /console > log 2>&1
-check 'grep -q "Patch already applied" log && ls "$work"/data/nopi/patches/*.txt > /dev/null' "linux dossier choisi mémorisé, patch reconnu"
+check 'grep -q "Patch already applied" log && ls "$work"/data/rustine/patches/*.txt > /dev/null' "linux dossier choisi mémorisé, patch reconnu"
 HOME=$work/home ./qp /silent /restore > log 2>&1; code=$?
-check '[ $code = 0 ] && [ ! -e asked/1.txt ] && [ ! -e asked/s ] && [ ! -e "$work/data/nopi" ]' "linux restauration sans reposer la question"
+check '[ $code = 0 ] && [ ! -e asked/1.txt ] && [ ! -e asked/s ] && [ ! -e "$work/data/rustine" ]' "linux restauration sans reposer la question"
 [ $fails = 0 ] || cat log
 plugins linux g/gp
 # Restauration : un dossier devenu protégé, et tout revient comme avant.
@@ -228,31 +228,31 @@ if command -v wine > /dev/null; then
     appdata=$(echo "$work"/wine/drive_c/users/*/AppData | tr ' ' '\n' | grep -vE "/(Public|Default)/" | head -n 1)
     destinations windows "$appdata/Roaming" "$appdata/Local" wine d/dp.exe
     # Mémoire du dossier choisi : même projet, donc même fichier que sous Linux, avec un chemin Windows.
-    echo '{"format":"nopi","version":1,"info":{},"modules":[{"module":"attachedFile","path":"s/w.txt","data":"b2s=","to":5}]}' > w.nopi
-    "$rustine" --build-linux wp --build-windows wp.exe w.nopi; mkdir -p "$appdata/Local/nopi/patches" chosen
+    echo '{"format":"rustine","version":1,"info":{},"modules":[{"module":"attachedFile","path":"s/w.txt","data":"b2s=","to":5}]}' > w.rustine
+    "$rustine" --build-linux wp --build-windows wp.exe w.rustine; mkdir -p "$appdata/Local/rustine/patches" chosen
     printf 'y\nchosen\n' | ./wp /console > log 2>&1
-    for m in "$work"/data/nopi/patches/*.txt; do
-        printf '[install]\nfolder\tZ:%s\n' "$(echo "$work/chosen" | tr / '\\')" > "$appdata/Local/nopi/patches/${m##*/}"
+    for m in "$work"/data/rustine/patches/*.txt; do
+        printf '[install]\nfolder\tZ:%s\n' "$(echo "$work/chosen" | tr / '\\')" > "$appdata/Local/rustine/patches/${m##*/}"
     done
     there=$(ls chosen/s/w.txt); wine wp.exe /silent /restore > log 2>&1; code=$?
-    check '[ $code = 0 ] && [ -n "$there" ] && [ -z "$(ls -A chosen)" ] && [ ! -e "$appdata/Local/nopi" ]' "windows dossier choisi mémorisé"
+    check '[ $code = 0 ] && [ -n "$there" ] && [ -z "$(ls -A chosen)" ] && [ ! -e "$appdata/Local/rustine" ]' "windows dossier choisi mémorisé"
     [ $fails = 0 ] || cat log
-    ./wp /silent /restore > /dev/null 2>&1; rm -rf "$work/data/nopi"
+    ./wp /silent /restore > /dev/null 2>&1; rm -rf "$work/data/rustine"
     if command -v upx > /dev/null; then
-        "$rustine" --packer "upx -q -1 %s" --build-windows gp.exe g.nopi
+        "$rustine" --packer "upx -q -1 %s" --build-windows gp.exe g.rustine
         plugins "windows upx" wine g/gp.exe
     fi
-    cat > r.nopi <<'J'
-{"format":"nopi","version":1,"info":{},"modules":[
- {"module":"registryPatch","resolveEnv":true,"text":"REGEDIT4\n[HKEY_CURRENT_USER\\Software\\NopiTest]\n\"dir\"=\"C:\\\\Dir\\\\app.exe\"\n\"n\"=dword:0000002a\n\"v\"=\"%nopi_cmd_var%\"\n"},
- {"module":"registryCheck","key":"HKEY_CURRENT_USER\\Software\\NopiTest","value":"n","query":4,"expected":"42"},
- {"module":"registryPaths","entries":[{"variable":"where","key":"HKCU\\Software\\NopiTest","value":"dir","trim":true}]},
- {"module":"registryCheck","key":"HKCU\\Software\\NopiTest","value":"v","query":4,"expected":"été"},
+    cat > r.rustine <<'J'
+{"format":"rustine","version":1,"info":{},"modules":[
+ {"module":"registryPatch","resolveEnv":true,"text":"REGEDIT4\n[HKEY_CURRENT_USER\\Software\\RustineTest]\n\"dir\"=\"C:\\\\Dir\\\\app.exe\"\n\"n\"=dword:0000002a\n\"v\"=\"%rustine_cmd_var%\"\n"},
+ {"module":"registryCheck","key":"HKEY_CURRENT_USER\\Software\\RustineTest","value":"n","query":4,"expected":"42"},
+ {"module":"registryPaths","entries":[{"variable":"where","key":"HKCU\\Software\\RustineTest","value":"dir","trim":true}]},
+ {"module":"registryCheck","key":"HKCU\\Software\\RustineTest","value":"v","query":4,"expected":"été"},
  {"module":"attachedFile","path":"%where%\\out.txt","data":"b2s=","attributes":{"readonly":true}},
- {"module":"registryPatch","text":"REGEDIT4\n[-HKEY_CURRENT_USER\\Software\\NopiTest]\n"},
- {"module":"registryCheck","key":"HKCU\\Software\\NopiTest","query":1}]}
+ {"module":"registryPatch","text":"REGEDIT4\n[-HKEY_CURRENT_USER\\Software\\RustineTest]\n"},
+ {"module":"registryCheck","key":"HKCU\\Software\\RustineTest","query":1}]}
 J
-    "$rustine" --build-windows r.exe r.nopi
+    "$rustine" --build-windows r.exe r.rustine
     wine r.exe /silent /setvar été > log 2>&1; code=$?
     check "[ $code = 0 ]" "windows registre"
     check '[ "$(cat wine/drive_c/Dir/out.txt)" = ok ]' "windows chemin lu dans le registre"

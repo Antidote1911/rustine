@@ -75,7 +75,7 @@ fn texts() {
     check("k=1", re(r"k=\K\d", "2"), 1, "k=2");
     check("a[b]&&c", re(r"[][&]", "-"), 4, "a-b---c");
     check("xax", re("a*", "-"), 4, "-x--x-");
-    // Comme PCRE2 dans Nopi : résultats relevés avec son moteur
+    // Comme PCRE2 : résultats relevés avec son moteur
     check("a\nb\n", re("^", ">"), 2, ">a\n>b\n");
     check("a\r\nb\r\n", re("^", ">"), 2, ">a\r\n>b\r\n");
     check("\n\n", re("^$", "x"), 2, "x\nx\n");
@@ -267,10 +267,20 @@ fn projects() {
     let text = json::project_to_json(&p);
     assert_eq!(json::project_from_json(&text).unwrap(), p);
     assert_eq!(json::project_from_json(b"{}"), Err(json::JsonError::NotAProject));
-    assert_eq!(json::project_from_json(br#"{"format":"nopi","version":2}"#), Err(json::JsonError::Newer));
-    let unknown = br#"{"format":"nopi","version":1,"modules":[{"module":"zzz"}]}"#;
+    assert_eq!(json::project_from_json(br#"{"format":"rustine","version":2}"#), Err(json::JsonError::Newer));
+    let unknown = br#"{"format":"rustine","version":1,"modules":[{"module":"zzz"}]}"#;
     assert_eq!(json::project_from_json(unknown), Err(json::JsonError::UnknownModule("zzz".into())));
-    let old = json::project_from_json(br#"{"format":"nopi","version":1,"info":{"theme":2}}"#).unwrap().info.skin;
+    // ancien nom du format : le projet s'ouvre, ses variables prennent le nouveau nom
+    let renamed = br#"{"format":"nopi","version":1,"modules":[{"module":"logMessage","text":"%NOPI_last_file% %nopi_cmd_var% %x%"}]}"#;
+    let renamed = json::project_from_json(renamed).unwrap();
+    assert!(matches!(&renamed.modules[0], Module::LogMessage(m) if m.text == "%rustine_last_file% %rustine_cmd_var% %x%"));
+    assert!(json::skin_from_json(br#"{"format":"nopi-skin","version":1,"skin":{}}"#).is_some());
+    assert!(
+        json::is_project_file("a.nopi".as_ref())
+            && json::is_skin_file("a.rustineskin".as_ref())
+            && !json::is_project_file("a.txt".as_ref())
+    );
+    let old = json::project_from_json(br#"{"format":"rustine","version":1,"info":{"theme":2}}"#).unwrap().info.skin;
     assert_eq!((old.effect, old.width), (Effect::Rain, 560));
     for i in 0..PRESET_NAMES.len() {
         let s = Skin::preset(i);

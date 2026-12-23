@@ -1,7 +1,7 @@
 //! Protection d'un patch : signature Ed25519 du fichier entier, et chiffrement de son script.
 //!
 //! La signature refuse toute modification. Le chiffrement n'est qu'un voile : la clé est dans le fichier, mais ni une
-//! lecture statique ni une copie partielle ne montrent le script. Même format que Nopi.
+//! lecture statique ni une copie partielle ne montrent le script.
 
 use crate::Bytes;
 use crate::payload::SIGNATURE_SIZE;
@@ -14,7 +14,7 @@ use ed25519_dalek::{Signature, Signer as _, SigningKey, VerifyingKey};
 pub type Key = [u8; 32];
 
 /// Place de la clé publique dans le modèle. Ne doit y figurer qu'une fois : `is_signed` n'en compare que le hachage.
-pub const SLOT: Key = *b"NOPI-Ed25519-public-key-slot-v1\0";
+pub const SLOT: Key = *b"RUSTINE-Ed25519-public-key-slot\0";
 const EMPTY: u64 = fingerprint(&SLOT);
 
 const fn fingerprint(k: &Key) -> u64 {

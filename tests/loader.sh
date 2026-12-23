@@ -15,7 +15,7 @@ project() {
     local late=
     [ -n "$2" ] && late=',{"library":"'$2'","search":"34 12 AD 5E","replace":"78 56 ?? ??"}'
     cat <<J
-{"format":"nopi","version":1,"info":{"caption":"L","loader":true},"modules":[
+{"format":"rustine","version":1,"info":{"caption":"L","loader":true},"modules":[
  {"module":"loader","target":"$1","parameters":"\"a b\"","timeout":$4,"wait":true,"entries":[{"search":"$3","replace":"11 11 ?? ??"}$late]}]}
 J
 }
@@ -32,9 +32,9 @@ if [ "$part" = linux ]; then
 mkdir lin
 cc -O1 -o lin/app "$src/victim.c" -ldl && cc -O1 -shared -fPIC -DLIBRARY -o lin/liblate.so "$src/victim.c" || exit 1
 sum=$(md5sum < lin/app)
-project app 'liblate*' "21 43 AD 5E" 10 > l.nopi
-project app '' "99 99 AD 5E" 0 > bad.nopi
-"$rustine" --build-linux lin/loader l.nopi && "$rustine" --build-linux lin/bad bad.nopi || { echo "FAIL création"; exit 1; }
+project app 'liblate*' "21 43 AD 5E" 10 > l.rustine
+project app '' "99 99 AD 5E" 0 > bad.rustine
+"$rustine" --build-linux lin/loader l.rustine && "$rustine" --build-linux lin/bad bad.rustine || { echo "FAIL création"; exit 1; }
 run=(env -u DISPLAY -u WAYLAND_DISPLAY) # aucune fenêtre d'erreur
 works linux "$work/lin/loader" "$work/lin"
 check '[ "$(md5sum < lin/app)" = "$sum" ]' "linux fichier intact"
@@ -60,8 +60,8 @@ windows() { # $1 nom, $2 compilateur
 }
 if command -v wine > /dev/null; then
     export WINEPREFIX=$work/wine WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=;winemenubuilder.exe=d"
-    project app.exe late.dll "21 43 AD 5E" 10 > w.nopi
-    "$rustine" --build-windows win.exe w.nopi
+    project app.exe late.dll "21 43 AD 5E" 10 > w.rustine
+    "$rustine" --build-windows win.exe w.rustine
     export DISPLAY=
     run=(wine)
     compiler=x86_64-w64-mingw32-gcc

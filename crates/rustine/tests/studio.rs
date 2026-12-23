@@ -64,7 +64,7 @@ fn history_and_versions() {
 
     d.update_recovery(&folders);
     assert_eq!(read_project(&folders.recovery()).unwrap(), d.project);
-    let file = dir.path().join("p.nopi");
+    let file = dir.path().join("p.rustine");
     d.save(&file, &folders).unwrap();
     d.update_recovery(&folders);
     assert!(!d.dirty() && !folders.recovery().exists() && versions(&folders.versions(&file)).is_empty());
@@ -169,7 +169,7 @@ fn manual_projects() {
     assert_eq!(all.len(), 15);
     let dir = tempfile::tempdir().unwrap();
     for (name, project) in all {
-        let p = dir.path().join(format!("{name}.nopi"));
+        let p = dir.path().join(format!("{name}.rustine"));
         std::fs::write(&p, project.to_string()).unwrap();
         let read = read_project(&p).unwrap();
         assert_eq!(read.modules.len(), project["modules"].as_array().unwrap().len(), "{name}");

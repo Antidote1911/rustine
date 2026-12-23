@@ -5,7 +5,7 @@ use crate::field::{Field, Reader};
 use crate::model::{Module, Project};
 use std::path::Path;
 
-const MAGIC: &[u8; 8] = b"NOPI-001";
+const MAGIC: &[u8; 8] = b"RUSTINE1";
 const VERSION: u32 = 7;
 const FOOTER: usize = 16;
 pub const SIGNATURE_SIZE: usize = 64;

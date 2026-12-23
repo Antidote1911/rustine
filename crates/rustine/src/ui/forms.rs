@@ -550,9 +550,9 @@ impl Place {
         }
         if !self.folder || free {
             let (name, help) = if self.folder {
-                ("Path", "'mods'\n'%APPDATA%\\Game\\mods'\n'%nopi_last_path%/mods'")
+                ("Path", "'mods'\n'%APPDATA%\\Game\\mods'\n'%rustine_last_path%/mods'")
             } else {
-                ("Filename", "'myfile.exe'\n'%windir%\\system32\\myfile.exe'\n'subfolder/myfile.exe'\n'%nopi_last_path%/myfile.exe'")
+                ("Filename", "'myfile.exe'\n'%windir%\\system32\\myfile.exe'\n'subfolder/myfile.exe'\n'%rustine_last_path%/myfile.exe'")
             };
             row(ui, name, |ui| text(ui, &mut self.name)).on_hover_text(help);
         }
@@ -680,7 +680,7 @@ impl Form<Module> for FileForm {
                     check(ui, &mut m.delete_after, "delete after execute")
                 });
                 row(ui, "commandline parameters", |ui| text(ui, &mut m.parameters))
-                    .on_hover_text(tr!("...you can use the environment variable:\n%nopi_last_file% for last patched file"))
+                    .on_hover_text(tr!("...you can use the environment variable:\n%rustine_last_file% for last patched file"))
             })
         });
         let free = self.place.to == Destination::Path;
@@ -734,7 +734,7 @@ pub fn scan_folder(root: &Path) -> (Vec<PathBuf>, Vec<PathBuf>, u64) {
                 todo.push(p)
             } else if let Ok(m) = p.metadata()
                 && m.is_file()
-                && paths::file_name(&p) != ".nopi-added"
+                && paths::file_name(&p) != ".rustine-added"
             {
                 total += m.len();
                 files.push(p)
@@ -866,7 +866,7 @@ impl Form<Module> for MoveForm {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         row(ui, "File", |ui| self.0.ui(ui, cx).0);
         row(ui, "Move to", |ui| text(ui, &mut self.1.destination))
-            .on_hover_text(tr!("new name, or a folder:\n  old/program.exe\n  %nopi_last_path%/old/"));
+            .on_hover_text(tr!("new name, or a folder:\n  old/program.exe\n  %rustine_last_path%/old/"));
         check(ui, &mut self.1.overwrite, "overwrite existing file");
     }
     fn check(&mut self, _: &mut Cx) -> Check<Module> {
@@ -909,7 +909,7 @@ impl Form<Module> for FindForm {
     fn ui(&mut self, ui: &mut Ui, _: &mut Cx) {
         let m = &mut self.0;
         row(ui, "Folder", |ui| hinted(ui, &mut m.folder, tr!("folder of the patcher")))
-            .on_hover_text("%nopi_last_path%\n%windir%\\system32\nsubfolder");
+            .on_hover_text("%rustine_last_path%\n%windir%\\system32\nsubfolder");
         row(ui, "Filename", |ui| text(ui, &mut m.name)).on_hover_text("*.exe\nlib?.so*");
         check(ui, &mut m.subfolders, "search in subfolders");
         row(ui, "Variable", |ui| text(ui, &mut m.variable));

@@ -153,7 +153,7 @@ fn simulation() {
 
         let (mut did, mut backups) = (BTreeSet::new(), 0);
         for (p, x) in &after {
-            if p.contains(".nopi-added") {
+            if p.contains(".rustine-added") {
                 continue;
             }
             if p.ends_with(".bak") {
@@ -416,5 +416,5 @@ fn all_or_nothing() {
     let h = FakeHost::default();
     let mut e = Engine::new(&h, &p, options(d.path()));
     assert!(!e.restore() && !e.restore_undone() && d.get("a") == [1] && d.get("new/deep/x") == [99] && !d.there("mods"));
-    assert!(d.contents().keys().all(|p| !p.contains(".nopi-undo") && !p.contains(".nopi-tmp")));
+    assert!(d.contents().keys().all(|p| !p.contains(".rustine-undo") && !p.contains(".rustine-tmp")));
 }

@@ -19,9 +19,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::SystemTime;
 
-const LEDGER: &str = ".nopi-added";
-const ASIDE: &str = ".nopi-undo";
-const TEMPORARY: &str = ".nopi-tmp";
+const LEDGER: &str = ".rustine-added";
+const ASIDE: &str = ".rustine-undo";
+const TEMPORARY: &str = ".rustine-tmp";
 const MAX_STEPS: usize = 100_000; // boucles faites avec [Event]
 const MAX_NUMBER: usize = 1000;
 
@@ -29,7 +29,7 @@ const MAX_NUMBER: usize = 1000;
 pub struct RunOptions {
     /// Dossier du patch, ou /startupworkdir.
     pub base_dir: PathBuf,
-    /// %nopi_cmd_var%
+    /// %rustine_cmd_var%
     pub cmd_var: String,
     pub cancel: Option<Arc<AtomicBool>>,
     /// Le patch, jamais donné par [Find Next File].
@@ -445,7 +445,7 @@ impl<'a> Engine<'a> {
         if self.applied() {
             return self.nothing_to_do();
         }
-        self.vars.insert("nopi_cmd_var".into(), self.opt.cmd_var.clone());
+        self.vars.insert("rustine_cmd_var".into(), self.opt.cmd_var.clone());
         let modules = &self.project.modules;
         let (mut ok, mut last, mut steps, mut i) = (true, true, 0, 0);
         while i < modules.len() && !self.abandoned {
@@ -654,8 +654,8 @@ impl<'a> Engine<'a> {
 
     fn set_last(&mut self, p: &Path) {
         let dir = paths::parent(p);
-        self.vars.insert("nopi_last_file".into(), paths::text(p));
-        self.vars.insert("nopi_last_path".into(), paths::text(&dir));
+        self.vars.insert("rustine_last_file".into(), paths::text(p));
+        self.vars.insert("rustine_last_path".into(), paths::text(&dir));
         self.last_dir = Some(dir);
     }
 

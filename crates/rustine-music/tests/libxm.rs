@@ -1,4 +1,4 @@
-//! Son comparé, échantillon par échantillon, à celui de libxm : NOPI_XM=… cargo test --release --test libxm
+//! Son comparé, échantillon par échantillon, à celui de libxm : RUSTINE_XM=… cargo test --release --test libxm
 //! L'outil lit « module sortie secondes » et écrit des flottants stéréo ; il échoue si le module n'est pas valable.
 
 use rustine_music::tracker::Player;
@@ -224,9 +224,9 @@ fn s3m(d: &mut Dice) -> Vec<u8> {
 
 #[test]
 fn same_sound() {
-    let Ok(tool) = std::env::var("NOPI_XM") else { return eprintln!("NOPI_XM absent : test ignoré") };
+    let Ok(tool) = std::env::var("RUSTINE_XM") else { return eprintln!("RUSTINE_XM absent : test ignoré") };
     let mut modules: Vec<(String, Vec<u8>, u32)> = vec![];
-    if let Ok(p) = std::env::var("NOPI_SONG") {
+    if let Ok(p) = std::env::var("RUSTINE_SONG") {
         modules.push(("morceau".into(), std::fs::read(p).unwrap(), 240))
     }
     for i in 0..150 {
@@ -234,7 +234,7 @@ fn same_sound() {
         modules.push((format!("mod {i}"), protracker(&mut Dice(i)), 12));
         modules.push((format!("s3m {i}"), s3m(&mut Dice(i)), 12))
     }
-    if let Ok(dir) = std::env::var("NOPI_SAVE") {
+    if let Ok(dir) = std::env::var("RUSTINE_SAVE") {
         modules.iter().for_each(|(name, data, _)| std::fs::write(format!("{dir}/{name}"), data).unwrap())
     }
     let next = AtomicUsize::new(0);

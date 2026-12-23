@@ -469,13 +469,13 @@ pub struct Gallery {
 }
 pub fn skin_files(folder: &Path) -> Vec<PathBuf> {
     let files = std::fs::read_dir(folder).into_iter().flatten().flatten().map(|e| e.path());
-    let mut out: Vec<_> = files.filter(|p| p.extension().is_some_and(|x| x == "nopiskin")).collect();
+    let mut out: Vec<_> = files.filter(|p| rustine_core::json::is_skin_file(p)).collect();
     out.sort();
     out
 }
 pub fn read_skin(p: &Path) -> Result<Skin, String> {
     let data = read_file(p).ok_or_else(|| format!("{}{}", tr!("Can't access file!\n"), p.display()))?;
-    skin_from_json(&data).ok_or(tr!("This is not a nopi skin.").into())
+    skin_from_json(&data).ok_or(tr!("This is not a Rustine skin.").into())
 }
 pub fn write_skin(p: &Path, s: &Skin) -> std::io::Result<()> {
     std::fs::create_dir_all(rustine_core::paths::parent(p))?;
@@ -551,7 +551,7 @@ impl Gallery {
     fn actions(&mut self, ui: &mut Ui, cx: &mut Cx) {
         ui.horizontal(|ui| {
             if ui.button(tr!("Import...")).clicked() {
-                self.import.open(ui.ctx(), cx, Want::File, "Import...", "skins", &format!("{} (*.nopiskin)", tr!("Skin")))
+                self.import.open(ui.ctx(), cx, Want::File, "Import...", "skins", &format!("{} (*.rustineskin *.nopiskin)", tr!("Skin")))
             }
             let Some(c) = self.selected.map(|i| &self.cards[i]) else { return };
             if ui.add_enabled(!c.key.starts_with("preset:"), Button::new(tr!("Rename..."))).clicked() {
@@ -572,7 +572,8 @@ impl Gallery {
         });
         if let Some(p) = self.import.poll_one(cx) {
             let name = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-            let place = |n: usize| self.folder.join(if n == 1 { format!("{name}.nopiskin") } else { format!("{name} ({n}).nopiskin") });
+            let place =
+                |n: usize| self.folder.join(if n == 1 { format!("{name}.rustineskin") } else { format!("{name} ({n}).rustineskin") });
             let to = (1..).map(place).find(|p| !p.exists()).unwrap();
             match read_skin(&p).and_then(|s| write_skin(&to, &s).map_err(|e| e.to_string())) {
                 Ok(()) => {
@@ -584,7 +585,7 @@ impl Gallery {
         }
         if let (Some(name), Some(i)) = (child(&mut self.rename, ui.ctx(), cx), self.selected) {
             let old = self.cards[i].key.clone();
-            let to = self.folder.join(format!("{name}.nopiskin"));
+            let to = self.folder.join(format!("{name}.rustineskin"));
             if name.contains(['/', '\\']) || name.starts_with('.') {
                 cx.alert(tr!("Invalid name."))
             } else if !name.is_empty() && name != self.cards[i].name {

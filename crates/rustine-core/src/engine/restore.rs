@@ -205,14 +205,14 @@ impl<'a> Engine<'a> {
         Ok(())
     }
 
-    /// Un [File Check] réussi a pu désigner %nopi_last_path% ou une cible : on le refait sur le contenu d'avant le patch.
+    /// Un [File Check] réussi a pu désigner %rustine_last_path% ou une cible : on le refait sur le contenu d'avant le patch.
     fn recheck(&mut self, m: &FileCheck) {
         let mut p = self.find(&m.target);
         if p.is_none() && !has_wildcard(&m.target) {
             p = Some(self.resolve(&m.target)).filter(|p| self.latest_backup(p).is_some()) // supprimé ou déplacé ensuite
         } else if p.is_none() {
             // L'utilisateur l'avait choisi : ne le redemander que si un module en dépend.
-            let uses_last = |s: &str| lower(s).contains("%nopi_last_");
+            let uses_last = |s: &str| lower(s).contains("%rustine_last_");
             let needed = self.project.modules.iter().any(|other| match other {
                 Module::AttachedFile(a) => (a.to == Destination::Target && a.base == m.target) || uses_last(&a.path) || uses_last(&a.base),
                 Module::AttachedFolder(a) => {
@@ -271,7 +271,7 @@ impl<'a> Engine<'a> {
         }
         self.restoring = true;
         (self.broken, self.undone) = (false, false);
-        self.vars.insert("nopi_cmd_var".into(), self.opt.cmd_var.clone());
+        self.vars.insert("rustine_cmd_var".into(), self.opt.cmd_var.clone());
         let mut state = Restoring::default();
         let mut ok = true;
         for (i, m) in self.project.modules.iter().enumerate() {

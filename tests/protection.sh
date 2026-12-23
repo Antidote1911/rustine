@@ -8,8 +8,8 @@ trap 'rm -rf "$work"' EXIT
 cd "$work"
 export XDG_CONFIG_HOME=$work/config XDG_DATA_HOME=$work/data
 cp "$stubs/stub-linux" .
-cat > p.nopi <<'J'
-{"format":"nopi","version":1,"info":{"caption":"Integrity test"},"modules":[
+cat > p.rustine <<'J'
+{"format":"rustine","version":1,"info":{"caption":"Integrity test"},"modules":[
  {"module":"logMessage","text":"signed test message"},
  {"module":"attachedFile","path":"result.txt","data":"b2s="}]}
 J
@@ -22,22 +22,22 @@ if [[ $windows == 1 ]] && command -v wine >/dev/null; then
 fi
 
 # La protection est indépendante du projet et désactivée par défaut.
-"$rustine" --build-linux plain p.nopi > hashes
-[[ ! -s hashes && $(tail -c 8 plain) == NOPI-001 ]]
+"$rustine" --build-linux plain p.rustine > hashes
+[[ ! -s hashes && $(tail -c 8 plain) == RUSTINE1 ]]
 grep -aq 'signed test message' plain   # sans protection : script en clair
 ./plain /silent
 ./plain /silent /restore
-"$rustine" --protect --build-linux $'copie \\ été\n2' p.nopi > hashes
+"$rustine" --protect --build-linux $'copie \\ été\n2' p.rustine > hashes
 sha256sum --check hashes
 
 # Un mauvais modèle ne doit jamais provoquer un export sans protection.
 mkdir invalid
-sed 's/NOPI-Ed25519/XXXX-Ed25519/' stub-linux > invalid/stub-linux
-if RUSTINE_STUBS=invalid "$rustine" --protect --build-linux unexpected p.nopi; then exit 1; fi
+sed 's/RUSTINE-Ed25519/XXXXXXX-Ed25519/' stub-linux > invalid/stub-linux
+if RUSTINE_STUBS=invalid "$rustine" --protect --build-linux unexpected p.rustine; then exit 1; fi
 [[ ! -e unexpected ]]
 
 generate() {
-    "$rustine" --protect "${targets[@]}" "$@" p.nopi > hashes
+    "$rustine" --protect "${targets[@]}" "$@" p.rustine > hashes
     [[ $(wc -l < hashes) == $((1 + windows)) ]]
     sha256sum --check hashes
 }

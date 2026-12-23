@@ -2947,7 +2947,6 @@ name = "rustine-render"
 version = "0.3.0"
 dependencies = [
  "rustine-core",
- "tempfile",
  "windows-sys 0.61.2",
 ]
 

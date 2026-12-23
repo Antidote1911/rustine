@@ -4,7 +4,7 @@
 //! - `/restore` : remet les fichiers d'origine (avec `/silent`)
 //! - `/overwrite` : écrase les fichiers existants (avec `/silent`)
 //! - `/startupworkdir <d>` : dossier de départ, à la place de celui du patch
-//! - `/setvar <v>` : valeur de %nopi_cmd_var%
+//! - `/setvar <v>` : valeur de %rustine_cmd_var%
 //! - `/simulate` : montre ce que le patch ferait, sans rien écrire
 //! - `/log <f>` : enregistre le journal
 //! - `/console` : questions dans le terminal (Linux)

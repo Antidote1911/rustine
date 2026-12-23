@@ -1,6 +1,4 @@
 //! Moteur de Rustine, sans interface : modèle d'un projet, format des patchs, application, restauration, simulation.
-//!
-//! Les fichiers (`.nopi`, `.nopiskin`, données embarquées, notes et sauvegardes) sont ceux de Nopi.
 
 #[macro_use]
 pub mod field;

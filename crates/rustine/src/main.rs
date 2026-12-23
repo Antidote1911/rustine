@@ -8,8 +8,8 @@ use std::process::ExitCode;
 
 const HELP: &str = "Rustine - an old-school patcher
 
-Usage: rustine [project.nopi]
-       rustine [--build-linux <file>] [--build-windows <file>] [--packer <command>] [--protect] <project.nopi>
+Usage: rustine [project.rustine]
+       rustine [--build-linux <file>] [--build-windows <file>] [--packer <command>] [--protect] <project.rustine>
 
   --build-linux <file>    create the Linux patcher and quit
   --build-windows <file>  create the Windows patcher and quit

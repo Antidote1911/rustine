@@ -5,19 +5,17 @@
 *Un patcher à l'ancienne, en Rust.*
 
 Studio de création de patchs pour **Linux et Windows**. Il tourne sur les deux, en anglais ou en français (*Infos > Préférences*), et
-produit un exécutable autonome par plateforme. C'est un portage complet de [Nopi](https://github.com/Antidote1911/nopi-patcher) en Rust :
-mêmes modules, même fenêtre de patch, mêmes projets `.nopi` et mêmes skins `.nopiskin`.
+produit un exécutable autonome par plateforme.
+Les projets sont des fichiers `.rustine` et les skins des fichiers `.rustineskin`.
 
 **[Notice](docs/manual.html)** : chaque module expliqué, avec quinze projets d'exemple, en anglais et en français. Elle s'ouvre aussi depuis le studio : *Infos > Notice*.
 
-## Différences avec Nopi
+## À savoir
 
 - Tout est en Rust : ni Qt, ni bibliothèque C. Le studio est un seul fichier, qui contient les modèles de patchs et la notice.
-- Le studio utilise egui : son aspect diffère un peu de la version Qt. La fenêtre du patch est la même, au pixel près.
-- Les patchs demandent **Windows 10 ou plus récent** (Nopi : Windows 7), à cause de la bibliothèque standard de Rust.
-- Les expressions régulières utilisent `fancy-regex` au lieu de PCRE2, avec les mêmes résultats sur les motifs courants. Sont refusés à la création du patch : la récursion et les appels de sous-motifs (`(?R)`, `(?1)`, `(?&nom)`), `(?|…)`, les verbes (`(*SKIP)`, `(*UTF)`…), `\X` et les propriétés propres à PCRE (`\p{Xan}`). Trois écarts restent silencieux : `\w` ne prend pas les chiffres comme `²`, `a{1, 2}` avec une espace n'est pas une répétition, et `$` ne se place pas entre `\r` et `\n` (`\r?$` laisse donc le `\r` en place).
-- Nouveau : le studio prend d'abord la langue du système, la langue et le thème changent aussitôt, Ctrl+molette zoome l'aperçu, et la notice s'ouvre depuis le studio.
-- Le studio existe aussi pour Windows.
+- Les patchs demandent **Windows 10 ou plus récent**, à cause de la bibliothèque standard de Rust.
+- Les expressions régulières utilisent `fancy-regex`, avec les mêmes résultats que PCRE2 sur les motifs courants. Sont refusés à la création du patch : la récursion et les appels de sous-motifs (`(?R)`, `(?1)`, `(?&nom)`), `(?|…)`, les verbes (`(*SKIP)`, `(*UTF)`…), `\X` et les propriétés propres à PCRE (`\p{Xan}`). Trois écarts restent silencieux : `\w` ne prend pas les chiffres comme `²`, `a{1, 2}` avec une espace n'est pas une répétition, et `$` ne se place pas entre `\r` et `\n` (`\r?$` laisse donc le `\r` en place).
+- Le studio prend d'abord la langue du système, la langue et le thème changent aussitôt, et Ctrl+molette zoome l'aperçu.
 
 ## Télécharger
 
@@ -67,7 +65,7 @@ Le panneau central est un éditeur visuel : il montre le patch tel qu'il sera.
   Ils s'aimantent entre eux, sauf avec *Alt*. Les informations et les boutons ne se masquent pas.
 - **Taille de la fenêtre** : tirer son bord droit, son bord bas ou le coin (360 x 300 à 1200 x 900) ; les blocs suivent.
 - **Couleurs, effet de fond, images** (fond et logo) dans le panneau *Look*. Ctrl+Z annule.
-- **Mes skins** : enregistre l'apparence, images comprises, dans un fichier `.nopiskin` à réutiliser ou à partager.
+- **Mes skins** : enregistre l'apparence, images comprises, dans un fichier `.rustineskin` à réutiliser ou à partager.
 
 ### Outils du studio
 
@@ -120,7 +118,7 @@ Limites, assumées : c'est de la **détection**, pas de l'impossibilité. Solide
 | Loader | lance un programme et le modifie en mémoire, sans toucher au fichier |
 
 Variables dans les chemins : celles du système (`%windir%`, `%HOME%`...), celles de *Get Registry Paths* et de *Set Folder*, et
-`%nopi_last_file%`, `%nopi_last_path%`, `%nopi_cmd_var%`.
+`%rustine_last_file%`, `%rustine_last_path%`, `%rustine_cmd_var%`.
 
 ### Patch déjà appliqué
 
@@ -156,14 +154,14 @@ Les fichiers ajoutés sont enlevés s'ils n'ont pas changé. Le patch sauvegarde
 
 Si la restauration échoue en route (accès refusé, disque plein, fichier verrouillé, annulation), tout revient comme avant et les sauvegardes restent : on peut
 réessayer. Ce qui ne peut pas être restauré, comme un fichier modifié depuis ou une sauvegarde absente, est signalé et n'empêche pas le reste. Pendant
-l'opération, des copies `*.nopi-undo` occupent un peu de place à côté des fichiers ; elles ne resteraient qu'après une coupure de courant.
+l'opération, des copies `*.rustine-undo` occupent un peu de place à côté des fichiers ; elles ne resteraient qu'après une coupure de courant.
 
 Les dossiers créés par le patch sont enlevés s'ils sont vides. Pour les reconnaître, ainsi que les fichiers ajoutés,
-le patch laisse un fichier caché `.nopi-added` dans le dossier de destination. Restore l'enlève.
+le patch laisse un fichier caché `.rustine-added` dans le dossier de destination. Restore l'enlève.
 
 Le patch mémorise les dossiers et fichiers choisis par l'utilisateur : Restore ne repose pas la question, et enlève aussi les fichiers exportés avec
 *select exportpath*. Si plusieurs copies du programme ont été patchées, il demande laquelle restaurer. Ces chemins restent sur l'ordinateur, dans
-`~/.local/share/nopi` ou `%LOCALAPPDATA%\nopi` ; ils sont effacés après la restauration. Un patch recréé avec d'autres modules a sa propre mémoire.
+`~/.local/share/rustine` ou `%LOCALAPPDATA%\rustine` ; ils sont effacés après la restauration. Un patch recréé avec d'autres modules a sa propre mémoire.
 
 Un fichier supprimé ou déplacé revient à sa place, sauf s'il a été déplacé dans une boucle.
 
@@ -183,7 +181,7 @@ Le cadre *Icône* du panneau *Sortie* accepte .ico, .png, .svg... Sous Windows e
 ## Protéger un patch
 
 Dans **Sortie**, cochez **Protéger le patch (Ed25519)** avant de créer le patch avec F9. La case est décochée au premier lancement.
-Le studio mémorise ce choix indépendamment de la compression et du projet `.nopi`. Les patchs déjà créés restent inchangés.
+Le studio mémorise ce choix indépendamment de la compression et du projet `.rustine`. Les patchs déjà créés restent inchangés.
 
 Le studio génère une clé par exécutable. Seule la clé publique est intégrée au modèle. Après l'ajout de l'icône, la compression éventuelle et l'ajout du projet,
 le studio signe l'ensemble et efface la clé privée de la mémoire. Toute modification ultérieure du fichier invalide la signature.
@@ -204,12 +202,12 @@ Patch : `/silent`, `/restore`, `/overwrite`, `/startupworkdir <dossier>`, `/setv
 Le texte commence par le nom du patch, la date, le système et la version de Rustine. Il contient les chemins des fichiers, donc souvent le nom de
 l'utilisateur : à relire avant de le publier. Un patch en mode loader ignore `/log`.
 
-Créateur : `rustine --build-linux patch --build-windows patch.exe projet.nopi`
+Créateur : `rustine --build-linux patch --build-windows patch.exe projet.rustine`
 
 En ligne de commande, ajoutez `--protect` pour activer la protection. Le créateur écrit les empreintes des fichiers signés sur la sortie standard.
 
 ```sh
-rustine --protect --build-linux patch --build-windows patch.exe projet.nopi > SHA256SUMS
+rustine --protect --build-linux patch --build-windows patch.exe projet.rustine > SHA256SUMS
 sha256sum --check SHA256SUMS
 ```
 

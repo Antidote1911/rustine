@@ -63,8 +63,8 @@ jobs:
           app=$(echo "$PWD"/dist/Rustine-*.AppImage)
           "$app" --version
           mkdir "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try"
-          echo '{"format":"nopi","version":1,"info":{},"modules":[{"module":"attachedFile","path":"ok.txt","data":"b2s="}]}' > ci.nopi
-          "$app" --protect --build-linux ci-patch --build-windows ci-patch.exe ci.nopi | sha256sum --check
+          echo '{"format":"rustine","version":1,"info":{},"modules":[{"module":"attachedFile","path":"ok.txt","data":"b2s="}]}' > ci.rustine
+          "$app" --protect --build-linux ci-patch --build-windows ci-patch.exe ci.rustine | sha256sum --check
           ./ci-patch /silent
           [ "$(cat ok.txt)" = ok ]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

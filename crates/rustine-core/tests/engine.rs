@@ -50,7 +50,7 @@ fn scripts() {
     let p = snr("s", &[("11 22", "33 44", 1)]);
     assert!(!go(&modules![p]));
     // Échec -> saut au dernier module.
-    let (a, b) = (file("sub/a", IfExists::Ask, &[1]), file("%VAR%_%nopi_cmd_var%_100%", IfExists::Ask, &[2]));
+    let (a, b) = (file("sub/a", IfExists::Ask, &[1]), file("%VAR%_%rustine_cmd_var%_100%", IfExists::Ask, &[2]));
     let ev = event(EventWhen::Fails, false, 2, false);
     assert!(go(&modules![p, ev, a, b]) && !d.there("sub/a"));
     assert_eq!(d.get("value_cmd_100%"), [2]);
@@ -161,8 +161,8 @@ fn destinations() {
     d.put("dest/two/lib", &[1]);
     let patch = |t| byte(t, 1, 2);
     // Une variable inconnue ne devient pas un dossier.
-    assert!(!go(&modules![beside("%nopi_last_path%/x", Destination::Path, "")]) && !d.there("%nopi_last_path%"));
-    assert!(h.saw("Unknown variable: %nopi_last_path%"));
+    assert!(!go(&modules![beside("%rustine_last_path%/x", Destination::Path, "")]) && !d.there("%rustine_last_path%"));
+    assert!(h.saw("Unknown variable: %rustine_last_path%"));
     assert!(!go(&modules![moving("dest/two/lib", "%none%/lib", false)]) && d.there("dest/two/lib"));
     // À côté d'une cible, quel que soit l'ordre des modules ; le dernier fichier est un autre.
     let mut m = modules![
@@ -201,7 +201,7 @@ fn destinations() {
     h.silent();
     // [File Check] désigne le dossier ; la restauration le retrouve, même si le fichier a été modifié ensuite.
     let c = FileCheck { target: "dest/one/app".into(), check_md5: true, md5: md5(&[1]), ..Default::default() };
-    let m = modules![c, beside("%nopi_last_path%/x", Destination::Path, ""), patch("dest/one/app")];
+    let m = modules![c, beside("%rustine_last_path%/x", Destination::Path, ""), patch("dest/one/app")];
     assert!(go(&m) && d.there("dest/one/x") && back(&m) && !d.there("dest/one/x"));
 
     // [Set Folder]
@@ -244,24 +244,24 @@ fn created_folders() {
     let f = |p| file(p, IfExists::Ask, &[7]);
     d.mkdir("mk/old/empty");
     let m = modules![f("mk/new/a/b/1"), f("mk/new/c/2"), f("mk/old/empty/3"), f("mk/old/sub/4")];
-    assert!(go(&m) && d.there("mk/new/a/b/1") && d.there("mk/new/.nopi-added") && !d.there("mk/new/a/.nopi-added"));
-    assert!(d.there("mk/old/empty/.nopi-added"));
-    assert!(back(&m) && !d.there("mk/new") && !d.there("mk/old/sub") && !d.there("mk/old/empty/.nopi-added") && d.there("mk/old/empty"));
+    assert!(go(&m) && d.there("mk/new/a/b/1") && d.there("mk/new/.rustine-added") && !d.there("mk/new/a/.rustine-added"));
+    assert!(d.there("mk/old/empty/.rustine-added"));
+    assert!(back(&m) && !d.there("mk/new") && !d.there("mk/old/sub") && !d.there("mk/old/empty/.rustine-added") && d.there("mk/old/empty"));
     // Un fichier de l'utilisateur garde son dossier ; il ne reste aucune note.
     assert!(go(&m));
     d.put("mk/new/a/mine", &[1]);
-    assert!(back(&m) && d.there("mk/new/a/mine") && !d.there("mk/new/a/b") && !d.there("mk/new/c") && !d.there("mk/new/.nopi-added"));
+    assert!(back(&m) && d.there("mk/new/a/mine") && !d.there("mk/new/a/b") && !d.there("mk/new/c") && !d.there("mk/new/.rustine-added"));
     std::fs::remove_dir_all(d.at("mk/new")).unwrap();
     // Échec : la note reste, et une seconde restauration termine le travail.
     assert!(go(&m));
     d.put("mk/new/c/2", &[8]);
-    assert!(!back(&m) && d.there("mk/new/c/2") && d.there("mk/new/.nopi-added") && !d.there("mk/new/a"));
+    assert!(!back(&m) && d.there("mk/new/c/2") && d.there("mk/new/.rustine-added") && !d.there("mk/new/a"));
     d.put("mk/new/c/2", &[7]);
     assert!(back(&m) && !d.there("mk/new"));
     // Deux patchs dans le même dossier : chacun enlève le sien.
     let (one, two) = (modules![f("mk/new/x/1")], modules![f("mk/new/y/2")]);
     assert!(go(&one) && go(&two) && back(&one) && d.there("mk/new/y/2") && !d.there("mk/new/x"));
-    assert!(back(&two) && !d.there("mk/new/y") && !d.there("mk/new/.nopi-added"));
+    assert!(back(&two) && !d.there("mk/new/y") && !d.there("mk/new/.rustine-added"));
     let _ = std::fs::remove_dir_all(d.at("mk/new"));
     // Dossier créé par un déplacement.
     d.put("mk/f", &[1]);
@@ -270,7 +270,7 @@ fn created_folders() {
     // Une note trafiquée ne fait rien enlever ailleurs.
     assert!(go(&one));
     d.mkdir("mk/victim");
-    d.put("mk/new/.nopi-added", format!("D .\nD x\nF x/1\nD ../victim\nD {}\nF ../f\n", d.at("mk/victim").display()).as_bytes());
+    d.put("mk/new/.rustine-added", format!("D .\nD x\nF x/1\nD ../victim\nD {}\nF ../f\n", d.at("mk/victim").display()).as_bytes());
     assert!(back(&one) && d.there("mk/victim") && d.there("mk/f") && !d.there("mk/new"));
 }
 
@@ -279,7 +279,7 @@ fn existing_files() {
     let (d, h) = (Dir::new(), FakeHost::default());
     let go = |m: &[Module]| run(&h, d.path(), m);
     let back = |m: &[Module]| restore(&h, d.path(), m);
-    let note = "ex/.nopi-added";
+    let note = "ex/.rustine-added";
     // Déjà là, identique : il n'est pas à nous, quelle que soit la règle.
     for rule in [IfExists::Ask, IfExists::Overwrite, IfExists::Different] {
         d.put("ex/a.txt", &[7]);
@@ -330,7 +330,7 @@ fn existing_files() {
     assert!(d.there("fo/app/void/in") && !d.there("fo/app/same.bak"));
     assert!(go(&modules![f]) && h.overwrite_questions.get() == 1); // déjà à jour
     assert!(back(&modules![f]) && d.get("fo/app/other") == [1] && d.there("fo/app/same"));
-    assert!(["new", "d", "void", ".nopi-added"].iter().all(|n| !d.there(&format!("fo/app/{n}"))));
+    assert!(["new", "d", "void", ".rustine-added"].iter().all(|n| !d.there(&format!("fo/app/{n}"))));
     (f.path, f.if_exists) = ("mods".into(), IfExists::Skip);
     assert!(go(&modules![f]) && d.there("fo/app/mods/d/e/deep") && back(&modules![f]) && !d.there("fo/app/mods") && d.there("fo/app/game"));
     f.files.push(part("../out", 1, false));

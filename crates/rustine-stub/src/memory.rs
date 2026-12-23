@@ -1,4 +1,4 @@
-//! Mémoire des patchs : un petit fichier texte par patch, dans les données de l'utilisateur. La même que celle de Nopi.
+//! Mémoire des patchs : un petit fichier texte par patch, dans les données de l'utilisateur.
 
 use crate::system;
 use rustine_core::model::KnownFolder;
@@ -7,7 +7,7 @@ use std::fs;
 use std::path::PathBuf;
 
 fn place(patch: &str) -> Option<PathBuf> {
-    Some(system::known_folder(KnownFolder::Data)?.join("nopi").join("patches").join(format!("{patch}.txt")))
+    Some(system::known_folder(KnownFolder::Data)?.join("rustine").join("patches").join(format!("{patch}.txt")))
 }
 
 pub fn recall(patch: &str) -> Option<String> {

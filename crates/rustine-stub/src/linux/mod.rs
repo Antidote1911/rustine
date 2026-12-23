@@ -220,7 +220,7 @@ pub fn relaunch_as_admin(arguments: &[String]) -> Option<i32> {
     // pkexec vide l'environnement : on repasse de quoi ouvrir la fenêtre.
     let mut c = Command::new("pkexec");
     c.arg("env");
-    for n in ["DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "WAYLAND_DISPLAY", "NOPI_SCALE"] {
+    for n in ["DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "WAYLAND_DISPLAY", "RUSTINE_SCALE"] {
         if let Some(v) = std::env::var_os(n) {
             let mut a = std::ffi::OsString::from(format!("{n}="));
             a.push(v);

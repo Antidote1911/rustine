@@ -1,10 +1,36 @@
-//! Projets `.nopi` et apparences `.nopiskin`.
+//! Projets `.rustine` et apparences `.rustineskin`.
 
 use crate::field::Field;
 use crate::model::{Module, Project};
 use crate::skin::Skin;
 use serde::Serialize;
 use serde_json::{Value, json};
+
+/// Ancien nom du format : ces fichiers s'ouvrent encore, et sont réécrits sous le nouveau.
+const OLD: &str = "nopi";
+
+/// Projet ou version gardée, sous le nom actuel ou l'ancien.
+pub fn is_project_file(p: &std::path::Path) -> bool {
+    p.extension().is_some_and(|x| x == "rustine" || x == OLD)
+}
+pub fn is_skin_file(p: &std::path::Path) -> bool {
+    p.extension().is_some_and(|x| x == "rustineskin" || x.to_str() == Some(&format!("{OLD}skin")))
+}
+
+/// Variables d'un ancien projet : `%nopi_last_file%` devient `%rustine_last_file%`, quelle que soit la casse.
+fn rename_variables(v: &mut Value) {
+    match v {
+        Value::Object(o) => o.values_mut().for_each(rename_variables),
+        Value::Array(a) => a.iter_mut().for_each(rename_variables),
+        Value::String(s) => {
+            let old = format!("%{OLD}_");
+            while let Some(at) = s.to_ascii_lowercase().find(&old) {
+                s.replace_range(at..at + old.len(), "%rustine_")
+            }
+        }
+        _ => {}
+    }
+}
 
 fn pretty(v: &Value) -> Vec<u8> {
     let mut out = Vec::new();
@@ -16,7 +42,7 @@ fn pretty(v: &Value) -> Vec<u8> {
 
 pub fn project_to_json(p: &Project) -> Vec<u8> {
     let modules: Vec<Value> = p.modules.iter().map(Module::to_json).collect();
-    pretty(&json!({"format": "nopi", "version": 1, "info": p.info.to_json(), "modules": modules}))
+    pretty(&json!({"format": "rustine", "version": 1, "info": p.info.to_json(), "modules": modules}))
 }
 
 #[derive(Debug, PartialEq)]
@@ -36,8 +62,10 @@ fn read_skin(v: &Value, s: &mut Skin) {
 
 pub fn project_from_json(json: &[u8]) -> Result<Project, JsonError> {
     let json = json.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(json);
-    let d: Value = serde_json::from_slice(json).map_err(|e| JsonError::Syntax(e.to_string()))?;
-    if d["format"] != "nopi" {
+    let mut d: Value = serde_json::from_slice(json).map_err(|e| JsonError::Syntax(e.to_string()))?;
+    if d["format"] == OLD {
+        rename_variables(&mut d["modules"])
+    } else if d["format"] != "rustine" {
         return Err(JsonError::NotAProject);
     }
     if crate::field::integer(&d["version"]) != Some(1) {
@@ -76,11 +104,12 @@ pub fn module_from_json(json: &[u8]) -> Option<Module> {
 }
 
 pub fn skin_to_json(s: &Skin) -> Vec<u8> {
-    pretty(&json!({"format": "nopi-skin", "version": 1, "skin": s.to_json()}))
+    pretty(&json!({"format": "rustine-skin", "version": 1, "skin": s.to_json()}))
 }
 pub fn skin_from_json(json: &[u8]) -> Option<Skin> {
     let d: Value = serde_json::from_slice(json).ok()?;
-    if d["format"] != "nopi-skin" || !d["skin"].is_object() {
+    let known = d["format"] == "rustine-skin" || d["format"].as_str() == Some(&format!("{OLD}-skin"));
+    if !known || !d["skin"].is_object() {
         return None;
     }
     let mut s = Skin::default();
