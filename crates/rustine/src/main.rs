@@ -1,7 +1,6 @@
 use rustine::build::{Options, Platform, create};
+use rustine::document::read_project;
 use rustine::review::review;
-use rustine::tr;
-use rustine_core::json::{JsonError, project_from_json};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -54,15 +53,6 @@ fn arguments() -> Result<Arguments, (String, bool)> {
     Ok(a)
 }
 
-pub fn json_error(e: JsonError) -> String {
-    match e {
-        JsonError::Syntax(s) => s,
-        JsonError::NotAProject => tr!("This is not a .nopi project.\n(Projects of the original dUP 2 are not supported.)").into(),
-        JsonError::Newer => tr!("This project was made with a newer version.").into(),
-        JsonError::UnknownModule(m) => format!("{}{m}", tr!("Unknown module: ")),
-    }
-}
-
 /// Comme sha256sum : un nom inhabituel est échappé, et la ligne commence alors par « \ ».
 fn checksum_line(sha256: &str, name: &str) -> String {
     let escaped = name.replace('\\', "\\\\").replace('\r', "\\r").replace('\n', "\\n");
@@ -72,8 +62,7 @@ fn checksum_line(sha256: &str, name: &str) -> String {
 /// Fabrication sans fenêtre.
 fn build(a: Arguments) -> Result<(), String> {
     let path = a.project.ok_or("no project")?;
-    let data = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let project = project_from_json(&data).map_err(json_error)?;
+    let project = read_project(&path)?;
     let on = |p| a.outputs.iter().any(|o| o.0 == p);
     let r = review(&project, on(Platform::Linux), on(Platform::Windows));
     r.warnings.iter().for_each(|w| eprintln!("{w}"));

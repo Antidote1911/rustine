@@ -3,5 +3,9 @@
 #[macro_use]
 pub mod i18n;
 pub mod build;
+pub mod compare;
+pub mod document;
 pub mod icon;
 pub mod review;
+pub mod settings;
+pub mod ui;
