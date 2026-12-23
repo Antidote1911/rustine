@@ -1,9 +1,13 @@
 [workspace]
 resolver = "3"
-members = ["crates/rustine-core"]
+members = ["crates/*"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-only"
-rust-version = "1.95"
+rust-version = "1.99"
+
+[workspace.dependencies]
+rustine-core = { path = "crates/rustine-core" }
+rustine-render = { path = "crates/rustine-render" }

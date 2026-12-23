@@ -8,7 +8,10 @@ use std::process::Command;
 /// Donne à chaque champ une valeur inhabituelle.
 fn wild(v: &mut Value, key: &str, n: &mut i64) {
     *n += 1;
+    // Énumérations : un numéro inconnu n'est pas corrigé au même moment des deux côtés.
+    let list = ["effect", "mode", "query", "to", "known", "ifExists", "when", "edition", "arch", "from", "style", "text", "match"];
     match v {
+        Value::Number(x) if list.contains(&key) => *x = (1 + *n % 2).into(),
         Value::Object(o) => o.iter_mut().filter(|(k, _)| *k != "module").for_each(|(k, v)| wild(v, k, n)),
         Value::Array(a) => a.iter_mut().for_each(|v| wild(v, key, n)),
         Value::Bool(b) => *b = !*b,
@@ -61,7 +64,6 @@ fn same_payload() {
             // comme un projet enregistré par une version précédente
             let skin = v["info"]["skin"].as_object_mut().unwrap();
             ["modern", "progress", "primary"].iter().for_each(|k| drop(skin.remove(*k)));
-            skin.insert("effect".into(), (round / 2).into()); // un numéro inconnu n'est pas remplacé au même moment
         }
         let project = dir.path().join("p.nopi");
         std::fs::write(&project, serde_json::to_vec(&v).unwrap()).unwrap();

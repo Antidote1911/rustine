@@ -1,4 +1,5 @@
 //! Messages traduits : aucun oubli dans les sources, mêmes arguments, caractères de la fenêtre du patch.
+#![allow(clippy::useless_vec)]
 
 #[macro_use]
 mod common;

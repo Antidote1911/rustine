@@ -1,4 +1,5 @@
 //! Application, conditions, registre, destinations, note des ajouts, [Loader].
+#![allow(clippy::useless_vec)]
 
 #[macro_use]
 mod common;

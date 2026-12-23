@@ -1,4 +1,5 @@
 //! Simulation, inspection, mémoire des réponses, restauration tout ou rien.
+#![allow(clippy::useless_vec)]
 
 #[macro_use]
 mod common;

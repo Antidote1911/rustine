@@ -28,7 +28,7 @@ pub struct TextFile {
 
 impl TextFile {
     pub fn decode(d: &[u8]) -> Self {
-        if d.len() % 2 == 0 && (d.starts_with(&[0xFF, 0xFE]) || d.starts_with(&[0xFE, 0xFF])) {
+        if d.len().is_multiple_of(2) && (d.starts_with(&[0xFF, 0xFE]) || d.starts_with(&[0xFE, 0xFF])) {
             let little = d[0] == 0xFF;
             let units: Vec<u16> =
                 d[2..].as_chunks::<2>().0.iter().map(|c| if little { u16::from_le_bytes(*c) } else { u16::from_be_bytes(*c) }).collect();

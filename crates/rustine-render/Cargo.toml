@@ -1,0 +1,16 @@
+[package]
+name = "rustine-render"
+description = "Fenêtre d'un patch dessinée point par point, pour le patch et l'aperçu du studio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+rustine-core.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Globalization"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
