@@ -741,6 +741,22 @@ impl Studio {
                 self.pick(Want::File, "Open a skin...", "skins", kinds, |s, found| s.open_skin(&found[0]))
             }
             Request::Image { logo } => self.choose_image(logo),
+            Request::ExportPresetImages => self.pick(Want::Folder, "Export preset images...", "images", String::new(), |s, found| {
+                s.work(
+                    move || export_preset_images(&found[0]),
+                    |s, result| match result {
+                        Ok(folder) => {
+                            s.cx.settings.dirs.insert("images".into(), folder.clone());
+                            s.ask(tr!("PNG files saved in\n%1", folder.display()), &["Open folder", "Close"], move |_, answer| {
+                                if answer == 0 {
+                                    open_outside(&folder)
+                                }
+                            })
+                        }
+                        Err(e) => s.cx.alert(e),
+                    },
+                )
+            }),
             Request::Alert(text) => self.cx.alert(text),
         }
     }
@@ -777,6 +793,13 @@ impl Studio {
 
     fn welcome(&mut self) {
         let recent: Vec<PathBuf> = self.cx.settings.recent.iter().filter(|p| p.exists()).cloned().collect();
+        // Ne pas recopier les images des modèles à chaque rafraîchissement.
+        let palettes: Vec<_> = (0..PRESET_NAMES.len())
+            .map(|i| {
+                let s = Skin::preset(i);
+                [s.top, s.panel, s.accent].map(color32)
+            })
+            .collect();
         enum Go {
             Recent(PathBuf),
             Template(usize),
@@ -808,12 +831,12 @@ impl Studio {
                             let ui = &mut ui[i % 2];
                             let r = ui.add(Button::new(indented(name, 56.0)).min_size(vec2(ui.available_width(), 40.0)));
                             r.widget_info(|| WidgetInfo::labeled(Role::Button, true, *name));
-                            let k = Skin::preset(i);
+                            let [top, panel, accent] = palettes[i];
                             let at = Rect::from_min_size(r.rect.left_center() + vec2(8.0, -11.0), vec2(48.0, 22.0));
                             let p = ui.painter();
-                            p.rect_filled(at, 0.0, color32(k.top));
-                            p.rect_filled(at.shrink(4.0), 0.0, color32(k.panel));
-                            p.rect_filled(Rect::from_min_size(at.min + vec2(8.0, 8.0), vec2(15.0, 6.0)), 0.0, color32(k.accent));
+                            p.rect_filled(at, 0.0, top);
+                            p.rect_filled(at.shrink(4.0), 0.0, panel);
+                            p.rect_filled(Rect::from_min_size(at.min + vec2(8.0, 8.0), vec2(15.0, 6.0)), 0.0, accent);
                             if r.clicked() {
                                 go = Some(Go::Template(i))
                             }

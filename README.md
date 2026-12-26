@@ -56,7 +56,8 @@ Everything is in one window:
 
 The central panel is a visual editor: it shows the patch exactly as it will be.
 
-- **Ten presets** are available. Neon, Ember, Matrix and Terminal use retro rendering. Pro Light, Pro Dark, Graphite, Nordic, Midnight and Industrial use modern rendering.
+- **Nine presets** are available. Neon, Ember, Matrix and Overdrive use retro rendering. Pro Light, Pro Dark, Inferno, Industrial and Sakura use modern rendering.
+- **Inferno** features a horned demon under a red eclipse and a winged ruby. **Overdrive** pairs a pixel art city at night with a winged lightning bolt. **Sakura** features Mount Fuji, cherry blossoms and a floral crest. These three presets replace the project's background and logo with their own images. Press Ctrl+Z to restore the previous look.
 - **Rendering** lets you choose *Retro* or *Modern* independently of the background effect and title bars. Both projects and skins remember the choice.
 - In *Modern* mode, adjust corner radius, shadow strength, padding in the information and log panel, and button spacing. Small blocks limit padding and gaps to keep text readable.
 - **Background effects**: stars, embers, snow... and seven Amiga / Atari ST demo effects, computed without a graphics card (`crates/rustine-render`): electronic city, vector valley, tunnel, blobs, morphing, rotozoom, checkered ball.
@@ -65,11 +66,13 @@ The central panel is a visual editor: it shows the patch exactly as it will be.
   They snap to each other, unless *Alt* is held. The information and the buttons cannot be hidden.
 - **Window size**: pull its right edge, bottom edge or corner (360 x 300 to 1200 x 900); the blocks follow.
 - **Colors, background effect, pictures** (background and logo) in the *Look* panel. Ctrl+Z undoes.
+- **Pictures → Export preset images** creates a `Rustine-skins` folder with the six PNGs from the illustrated presets. Each background and transparent logo is a separate file without text or animated effects. Edit the PNG in Photoshop, GIMP or another editor, then load it with *Background* or *Logo*. Subsequent exports use numbered folders to preserve your edits.
+  For larger edits, download the [six high-resolution originals](https://github.com/Antidote1911/rustine/releases/download/v0.5.0/Rustine-skins-HD.zip).
 - **My skins**: saves the look, pictures included, to a `.rustineskin` file to reuse or share.
 
 ### Studio tools
 
-- **Welcome** lists recent projects and ten templates. Clear *Show at startup* to open the studio directly. The *View* menu opens the welcome screen, switches the studio theme and lets you customize keyboard shortcuts.
+- **Welcome** lists recent projects and nine templates. Clear *Show at startup* to open the studio directly. The *View* menu opens the welcome screen, switches the studio theme and lets you customize keyboard shortcuts.
 - **Selection** displays coordinates and dimensions. Lock a block to prevent moving or resizing it. Ctrl+click multiple blocks and choose *Arrange* to align them. Distribution requires at least three blocks and enough space along the selected axis.
 - **Duplicate** adds a static, noninteractive graphic copy. Each skin supports up to 26 copies. Delete frees a slot. Zoom ranges from 50 to 200% without affecting resolution. To sample a color, choose a target in *Eyedropper* and click the preview. Esc cancels.
 - **Layers** lists items from front to back. Select an item to move it up or down, rename it, change its visibility or lock it. Buttons stay in front. The information panel and buttons remain visible. Saving applies all layer changes together.

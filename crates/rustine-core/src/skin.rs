@@ -23,8 +23,16 @@ pub const EFFECT_NAMES: [&str; 14] = [
     "Rotozoom",
     "Checkered ball",
 ];
-pub const PRESET_NAMES: [&str; 10] =
-    ["Neon", "Ember", "Matrix", "Pro Light", "Pro Dark", "Graphite", "Nordic", "Midnight", "Terminal", "Industrial"];
+pub const PRESET_NAMES: [&str; 9] = ["Neon", "Ember", "Matrix", "Pro Light", "Pro Dark", "Inferno", "Industrial", "Overdrive", "Sakura"];
+/// Identifiants enregistrés dans les favoris, les catégories et les anciens projets.
+pub const PRESET_IDS: [usize; PRESET_NAMES.len()] = [0, 1, 2, 3, 4, 12, 9, 10, 11];
+
+const INFERNO_BACKGROUND: &[u8] = include_bytes!("../assets/skins/inferno.qoi");
+const INFERNO_LOGO: &[u8] = include_bytes!("../assets/skins/inferno-logo.qoi");
+const OVERDRIVE_BACKGROUND: &[u8] = include_bytes!("../assets/skins/overdrive.qoi");
+const OVERDRIVE_LOGO: &[u8] = include_bytes!("../assets/skins/overdrive-logo.qoi");
+const SAKURA_BACKGROUND: &[u8] = include_bytes!("../assets/skins/sakura.qoi");
+const SAKURA_LOGO: &[u8] = include_bytes!("../assets/skins/sakura-logo.qoi");
 
 /// Au-delà de 0xFFFFFF : couleur automatique.
 pub const AUTO: u32 = 0x100_0000;
@@ -310,37 +318,82 @@ impl Skin {
                 s.logo = block(432, 224, 128, 128);
                 s.progress.height = 6;
             }
-            5..=9 => {
-                s = Self::preset(if index == 6 { 3 } else { 4 });
-                match index {
-                    5 => {
-                        (s.top, s.bottom, s.panel, s.accent, s.label) = (0x1C1D20, 0x1C1D20, 0x2D2F34, 0xE2E4E9, 0xB9BBC2);
-                        (s.radius, s.shadow, s.button_gap) = (4, 16, 6);
-                    }
-                    6 => {
-                        (s.top, s.bottom, s.accent, s.text, s.label) = (0xFAFDFF, 0xDEEEF7, 0x05678C, 0x13394A, 0x436575);
-                        (s.radius, s.shadow, s.padding) = (12, 12, 18);
-                    }
-                    7 => {
-                        (s.top, s.bottom, s.panel, s.accent, s.label) = (0x141530, 0x211638, 0x27254B, 0xBEA1FF, 0xC5BDE6);
-                        (s.radius, s.shadow) = (14, 52);
-                        s.primary.icon = "▶".into();
-                    }
-                    8 => {
-                        s.modern = false;
-                        (s.top, s.bottom, s.panel, s.accent, s.text, s.label) =
-                            (0x031109, 0x031109, 0x06190D, 0x88FFAB, 0x88FFAB, 0x58C881);
-                        s.scroller.hidden = false;
-                        (s.progress.style, s.progress.height) = (ProgressStyle::Segments, 10);
-                    }
-                    _ => {
-                        (s.top, s.bottom, s.panel, s.accent, s.label) = (0x292D30, 0x181B1E, 0x373D42, 0xFFA452, 0xC3CBD1);
-                        (s.radius, s.shadow, s.button_gap) = (0, 26, 4);
-                        (0..4).for_each(|i| s.action_mut(i).solid = true);
-                    }
-                }
+            5 => {
+                // Inferno : le démon à gauche, l'emblème au-dessus du titre à droite.
+                s = Self::preset(4);
+                s.effect = Effect::Embers;
+                (s.top, s.bottom, s.panel, s.accent, s.text, s.label) = (0x170809, 0x080506, 0x241413, 0xFF6448, 0xFFEED8, 0xDBAD90);
+                (s.radius, s.padding, s.button_gap, s.opacity) = (2, 12, 8, 86);
+                (s.width, s.height) = (768, 512);
+                s.background = INFERNO_BACKGROUND.to_vec();
+                s.light = 100;
+                s.logo_image = INFERNO_LOGO.to_vec();
+                s.logo = block(433, 12, 210, 70);
+                s.title = block(332, 82, 412, 78);
+                s.fields = block(332, 172, 412, 81);
+                s.info = block(332, 264, 412, 172);
+                s.scroller = block(12, 436, 300, 62);
+                s.buttons = block(332, 454, 412, 34);
+                s.primary.color = 0xA62520;
+                (s.progress.style, s.progress.fill, s.progress.height) = (ProgressStyle::Striped, 0xEF4129, 8);
+            }
+            6 => {
+                s = Self::preset(4);
+                (s.top, s.bottom, s.panel, s.accent, s.label) = (0x292D30, 0x181B1E, 0x373D42, 0xFFA452, 0xC3CBD1);
+                (s.radius, s.shadow, s.button_gap) = (0, 26, 4);
+                (0..4).for_each(|i| s.action_mut(i).solid = true);
+            }
+            7 => {
+                // Overdrive : la route reste dégagée à droite.
+                s.effect = Effect::None;
+                s.bars = false;
+                (s.top, s.bottom, s.panel, s.accent, s.text, s.label) = (0x10082D, 0x090520, 0x0C0824, 0x49EDFF, 0xFFF6FF, 0xDCBCFF);
+                (s.width, s.height) = (720, 480);
+                s.background = OVERDRIVE_BACKGROUND.to_vec();
+                s.light = 100;
+                // Atténuer les reflets sous le texte défilant et les boutons.
+                s.gradient_over_image = true;
+                (s.start_opacity, s.end_opacity) = (0, 74);
+                s.stops.push(GradientStop { position: 72, color: s.bottom, opacity: 0 });
+                s.logo_image = OVERDRIVE_LOGO.to_vec();
+                s.logo = block(20, 16, 108, 66);
+                s.title = block(128, 4, 336, 88);
+                s.fields = block(20, 104, 444, 75);
+                s.info = block(20, 188, 444, 168);
+                s.scroller = block(20, 360, 444, 60);
+                s.buttons = block(20, 426, 444, 30);
+                (s.progress.style, s.progress.fill, s.progress.height) = (ProgressStyle::Segments, 0xFF509E, 10);
+            }
+            8 => {
+                // Sakura : paysage en haut, journal sur toute la largeur.
+                s = Self::preset(3);
+                (s.top, s.bottom, s.panel, s.accent, s.text, s.label) = (0xFFF1DC, 0xF5E3CB, 0xFFFBF2, 0xAC3028, 0x233951, 0x40556A);
+                (s.radius, s.shadow, s.opacity) = (6, 14, 90);
+                (s.width, s.height) = (672, 504);
+                s.background = SAKURA_BACKGROUND.to_vec();
+                s.light = 100;
+                s.logo_image = SAKURA_LOGO.to_vec();
+                s.logo = block(24, 24, 64, 64);
+                s.title = block(88, 20, 304, 72);
+                s.fields = block(24, 112, 344, 81);
+                s.scroller = Block { hidden: true, ..block(24, 194, 344, 52) };
+                s.info = block(24, 248, 624, 176);
+                s.buttons = block(24, 444, 624, 36);
             }
             _ => {}
+        }
+        s
+    }
+
+    /// Conserve les images importées si le nouveau modèle ne fournit pas les siennes.
+    pub fn with_preset(&self, index: usize) -> Self {
+        let mut s = Self::preset(index);
+        if s.background.is_empty() && ![INFERNO_BACKGROUND, OVERDRIVE_BACKGROUND, SAKURA_BACKGROUND].contains(&self.background.as_slice()) {
+            s.background = self.background.clone();
+            s.light = self.light;
+        }
+        if s.logo_image.is_empty() && ![INFERNO_LOGO, OVERDRIVE_LOGO, SAKURA_LOGO].contains(&self.logo_image.as_slice()) {
+            s.logo_image = self.logo_image.clone();
         }
         s
     }

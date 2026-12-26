@@ -2,7 +2,6 @@
 
 use super::canvas::{layer_name, present};
 use super::kit::*;
-use super::look::preset_for;
 use crate::build::write_whole;
 use crate::fonts::{Installed, bake_file, family_of};
 use eframe::egui::*;
@@ -483,6 +482,34 @@ pub fn write_skin(p: &Path, s: &Skin) -> std::io::Result<()> {
     std::fs::create_dir_all(rustine_core::paths::parent(p))?;
     write_whole(p, &skin_to_json(s), false)
 }
+
+/// Un dossier neuf à chaque export pour ne jamais écraser les retouches.
+pub fn export_preset_images(parent: &Path) -> Result<PathBuf, String> {
+    let mut folder = parent.join("Rustine-skins");
+    for n in 2.. {
+        match std::fs::create_dir(&folder) {
+            Ok(()) => break,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => folder = parent.join(format!("Rustine-skins ({n})")),
+            Err(e) => return Err(format!("{}\n{e}", folder.display())),
+        }
+    }
+    for (i, name) in PRESET_NAMES.iter().enumerate() {
+        let skin = Skin::preset(i);
+        for (part, data) in [("background", skin.background), ("logo", skin.logo_image)] {
+            if data.is_empty() {
+                continue;
+            }
+            let path = folder.join(format!("{name}-{part}.png"));
+            let pixels = unpack_image(&data).ok_or_else(|| tr!("This picture can't be read.").to_string())?;
+            // De 0xAARRGGBB aux quatre octets RGBA, sans fond ni effets du rendu.
+            let rgba: Vec<u8> = pixels.px.iter().flat_map(|c| c.rotate_left(8).to_be_bytes()).collect();
+            image::save_buffer(&path, &rgba, pixels.w as u32, pixels.h as u32, image::ExtendedColorType::Rgba8)
+                .map_err(|e| format!("{}\n{e}", path.display()))?;
+        }
+    }
+    Ok(folder)
+}
+
 impl Gallery {
     pub fn new(info: &PatchInfo, folder: PathBuf) -> Self {
         let mut g = Self {
@@ -502,7 +529,10 @@ impl Gallery {
         g
     }
     fn refresh(&mut self, key: &str) {
-        let presets = PRESET_NAMES.iter().enumerate().map(|(i, n)| (format!("preset:{i}"), n.to_string(), preset_for(i, &self.info.skin)));
+        let presets = PRESET_NAMES
+            .iter()
+            .enumerate()
+            .map(|(i, n)| (format!("preset:{}", PRESET_IDS[i]), n.to_string(), self.info.skin.with_preset(i)));
         let mine = skin_files(&self.folder).into_iter().filter_map(|p| {
             let name = p.file_stem()?.to_string_lossy().into_owned();
             Some((rustine_core::paths::text(&p), name, read_skin(&p).ok()?))
@@ -633,14 +663,16 @@ impl Form<Skin> for Gallery {
         self.filters(ui, cx);
         let visible = self.visible(cx);
         self.selected = self.selected.filter(|i| visible.contains(i));
-        ScrollArea::vertical().id_salt("cards").max_height(430.0).min_scrolled_height(430.0).auto_shrink(false).show(ui, |ui| {
+        let card = vec2(194.0, 158.0);
+        let height = 3.0 * card.y + 2.0 * ui.spacing().item_spacing.y;
+        ScrollArea::vertical().id_salt("cards").max_height(height).min_scrolled_height(height).auto_shrink(false).show(ui, |ui| {
             for line in visible.chunks(4) {
                 ui.horizontal(|ui| {
                     for &i in line {
                         let c = &mut self.cards[i];
                         let star = if cx.settings.favorites.contains(&c.key) { "★ " } else { "" };
                         let on = self.selected == Some(i);
-                        let (place, r) = ui.allocate_exact_size(vec2(194.0, 158.0), Sense::click());
+                        let (place, r) = ui.allocate_exact_size(card, Sense::click());
                         if on {
                             ui.painter().rect_filled(place, 3.0, ui.visuals().selection.bg_fill);
                         }

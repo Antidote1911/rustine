@@ -21,6 +21,7 @@ pub enum Request {
     SaveSkin,
     OpenSkin(Option<PathBuf>),
     Image { logo: bool },
+    ExportPresetImages,
     Alert(String),
 }
 
@@ -79,12 +80,6 @@ impl Default for Look {
     }
 }
 
-/// Les images du projet restent quand on change d'apparence.
-pub fn preset_for(i: usize, current: &Skin) -> Skin {
-    let mut s = Skin::preset(i);
-    (s.background, s.logo_image, s.light) = (current.background.clone(), current.logo_image.clone(), current.light);
-    s
-}
 /// Première place libre pour une copie graphique.
 fn free_copy(s: &Skin) -> Option<Layer> {
     let used = s.order.iter().map(|&l| Layer::from(l)).find(|&l| is_copy(l) && s.pixels(l).is_empty());
@@ -254,7 +249,7 @@ impl Look {
                         ui.painter().rect_stroke(r.rect, 2.0, ui.visuals().selection.stroke, StrokeKind::Inside);
                     }
                     if r.clicked() {
-                        *s = preset_for(i, s)
+                        *s = s.with_preset(i)
                     }
                     ui.small(PRESET_NAMES[i])
                 });
@@ -380,6 +375,13 @@ impl Look {
                 *key = "light".into()
             }
         });
+        if ui
+            .button(tr!("Export preset images..."))
+            .on_hover_text(tr!("Save all built-in backgrounds and logos as separate PNG files."))
+            .clicked()
+        {
+            *request = Some(Request::ExportPresetImages)
+        }
         let images = [&s.background, &s.logo_image, &s.glyphs, &s.image_a, &s.image_b];
         let bytes = images.iter().map(|i| i.len()).sum::<usize>() + s.extra_layers.iter().map(|l| l.pixels.len()).sum::<usize>();
         if bytes > 0 {

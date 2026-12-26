@@ -2,7 +2,7 @@
 
 use crate::field::Field;
 use crate::model::{Module, Project};
-use crate::skin::Skin;
+use crate::skin::{Effect, PRESET_IDS, Skin};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -80,10 +80,20 @@ pub fn project_from_json(json: &[u8]) -> Result<Project, JsonError> {
             read_skin(skin, &mut p.info.skin)
         }
         (Some(theme), None) => {
-            // projet d'avant l'éditeur d'apparence
-            let old = Skin::preset(crate::field::integer(theme).unwrap_or(0) as usize);
+            // Avant l'éditeur d'apparence, le projet ne stockait que le numéro de la palette.
+            let id = crate::field::integer(theme).unwrap_or(0) as usize;
             let s = &mut p.info.skin;
-            (s.effect, s.accent, s.top, s.bottom, s.panel, s.label) = (old.effect, old.accent, old.top, old.bottom, old.panel, old.label);
+            (s.effect, s.accent, s.top, s.bottom, s.panel, s.label) = match id {
+                // Palettes retirées du studio.
+                5 => (Effect::None, 0xE2E4E9, 0x1C1D20, 0x1C1D20, 0x2D2F34, 0xB9BBC2),
+                6 => (Effect::None, 0x05678C, 0xFAFDFF, 0xDEEEF7, 0xFFFFFF, 0x436575),
+                7 => (Effect::None, 0xBEA1FF, 0x141530, 0x211638, 0x27254B, 0xC5BDE6),
+                8 => (Effect::None, 0x88FFAB, 0x031109, 0x031109, 0x06190D, 0x58C881),
+                _ => {
+                    let old = Skin::preset(PRESET_IDS.iter().position(|&n| n == id).unwrap_or(0));
+                    (old.effect, old.accent, old.top, old.bottom, old.panel, old.label)
+                }
+            };
         }
         _ => {}
     }

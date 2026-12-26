@@ -505,10 +505,64 @@ fn button_and_progress_colors() {
 }
 
 #[test]
+fn illustrated_presets() {
+    use rustine_core::skin::Skin;
+    let mut b = Bench::new(&Project::default());
+    b.click("Inferno");
+    assert!(b.project().info.skin == Skin::preset(5));
+    b.click("Overdrive");
+    assert!(b.project().info.skin == Skin::preset(7));
+    b.click("My skins");
+    b.click("Skin gallery...");
+    b.click("Sakura");
+    b.click("★ Favorite");
+    assert_eq!(b.studio().cx.settings.favorites, ["preset:11"]);
+    b.click("Apply");
+    assert!(b.project().info.skin == Skin::preset(8));
+    b.click("Neon");
+    assert!(b.project().info.skin == Skin::default());
+}
+
+#[test]
+fn export_preset_images() {
+    use rustine_core::skin::{PRESET_NAMES, Skin, unpack_image};
+    let mut b = Bench::new(&Project::default());
+    let dir = b.dir.path().to_path_buf();
+    let first = dir.join("Rustine-skins");
+    std::fs::create_dir(&first).unwrap();
+    let edited = first.join("Inferno-logo.png");
+    std::fs::write(&edited, b"retouche").unwrap();
+    b.answer(&[&dir]);
+    b.click("Export preset images...");
+    b.wait(|b| b.has("Open folder"));
+    b.click("Close");
+    assert!(!b.studio().document.dirty());
+    assert_eq!(std::fs::read(edited).unwrap(), b"retouche");
+    let folder = dir.join("Rustine-skins (2)");
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 6);
+    for i in [5, 7, 8] {
+        let skin = Skin::preset(i);
+        for (part, bytes) in [("background", skin.background), ("logo", skin.logo_image)] {
+            let file = folder.join(format!("{}-{part}.png", PRESET_NAMES[i]));
+            let image = image::open(&file).unwrap().into_rgba8();
+            let source = unpack_image(&bytes).unwrap();
+            assert_eq!(image.dimensions(), (source.w as u32, source.h as u32));
+            for (p, argb) in image.pixels().zip(source.px) {
+                let [r, g, b, a] = p.0;
+                assert_eq!(u32::from_be_bytes([a, r, g, b]), argb)
+            }
+        }
+    }
+    b.answer(&[&folder.join("Inferno-logo.png")]);
+    b.click("Logo...");
+    assert_eq!(unpack_image(&b.project().info.skin.logo_image), unpack_image(&Skin::preset(5).logo_image));
+}
+
+#[test]
 fn looks_and_dialogs() {
     let mut b = Bench::new(&Project::default());
-    b.click("Midnight");
-    assert_eq!(b.project().info.skin.accent, rustine_core::skin::Skin::preset(7).accent, "{}", b.shown());
+    b.click("Industrial");
+    assert_eq!(b.project().info.skin.accent, rustine_core::skin::Skin::preset(6).accent, "{}", b.shown());
     let before = b.project().info.skin.clone();
     for name in ["Layers...", "Customize buttons...", "Progress bar...", "Gradient...", "Font library"] {
         b.click(name);
@@ -587,7 +641,7 @@ fn save_open_create_and_quit() {
     assert!(dir.join("neuf.rustine").is_file(), "{}", b.shown());
     assert!(read_project(&dir.join("neuf.rustine")).unwrap().modules.is_empty());
     // projet modifié : ouvrir pose la question ; « Cancel » garde tout
-    b.click("Midnight");
+    b.click("Industrial");
     b.answer(&[&dir.join("p.rustine")]);
     b.keys(Modifiers::COMMAND, Key::O);
     b.click("Cancel");
@@ -596,7 +650,7 @@ fn save_open_create_and_quit() {
     b.keys(Modifiers::COMMAND, Key::O);
     b.click("Yes");
     assert_eq!(b.project().modules, project.modules);
-    assert_eq!(read_project(&dir.join("neuf.rustine")).unwrap().info.skin, rustine_core::skin::Skin::preset(7));
+    assert_eq!(read_project(&dir.join("neuf.rustine")).unwrap().info.skin, rustine_core::skin::Skin::preset(6));
     assert_eq!(b.studio().cx.settings.recent.len(), 2);
     // un fichier illisible est signalé, sans perdre le projet
     std::fs::write(dir.join("faux.rustine"), "{}").unwrap();
@@ -607,7 +661,7 @@ fn save_open_create_and_quit() {
     assert!(!b.studio().cx.alerting());
     assert_eq!(b.project().modules, project.modules);
     // récupération après une coupure
-    b.click("Terminal");
+    b.click("Inferno");
     std::thread::sleep(std::time::Duration::from_millis(750));
     b.steps(2);
     assert!(folders(&dir).recovery().is_file());
@@ -615,6 +669,6 @@ fn save_open_create_and_quit() {
     again.steps(3);
     assert!(again.has("Yes"));
     again.click("Yes");
-    assert_eq!(again.project().info.skin, rustine_core::skin::Skin::preset(8));
+    assert!(again.project().info.skin == rustine_core::skin::Skin::preset(5));
     assert!(again.studio().document.dirty())
 }

@@ -141,9 +141,9 @@ fn registry_files() {
 
 #[test]
 fn looks() {
-    for i in 0..PRESET_NAMES.len() {
+    for (i, name) in PRESET_NAMES.into_iter().enumerate() {
         let a = Skin::preset(i);
-        assert_eq!(a.modern, i >= 3 && i != 8);
+        assert_eq!(a.modern, !matches!(name, "Neon" | "Ember" | "Matrix" | "Overdrive"));
         let mut n = a.clone();
         n.normalize();
         assert_eq!(n, a);
@@ -168,6 +168,29 @@ fn looks() {
     wild.normalize();
     assert_eq!((wild.radius, wild.shadow, wild.padding, wild.button_gap), (18, 100, 4, 32));
     assert_eq!((wild.width, wild.height, wild.info.hidden, wild.info.x), (MIN_WIDTH as u32, MAX_HEIGHT as u32, false, 0));
+}
+
+#[test]
+fn preset_images() {
+    let image = pack_image(&Pixels { w: 1, h: 1, px: vec![0xFF123456] });
+    for i in [5, 7, 8] {
+        let mut s = Skin::preset(i);
+        assert!(unpack_image(&s.background).is_some());
+        assert!(!s.logo.hidden && unpack_image(&s.logo_image).is_some());
+        // Chaque image personnalisée suit le projet indépendamment de l'autre.
+        s.logo_image = image.clone();
+        let plain = s.with_preset(0);
+        assert!(plain.background.is_empty());
+        assert_eq!(plain.logo_image, image);
+
+        let mut s = Skin::preset(i);
+        s.background = image.clone();
+        s.light = 72;
+        let plain = s.with_preset(0);
+        assert!(plain.logo_image.is_empty());
+        assert_eq!(plain.background, image);
+        assert_eq!(plain.light, 72);
+    }
 }
 
 #[test]
@@ -282,6 +305,10 @@ fn projects() {
     );
     let old = json::project_from_json(br#"{"format":"rustine","version":1,"info":{"theme":2}}"#).unwrap().info.skin;
     assert_eq!((old.effect, old.width), (Effect::Rain, 560));
+    for (id, accent) in [(5, 0xE2E4E9), (6, 0x05678C), (7, 0xBEA1FF), (8, 0x88FFAB), (9, 0xFFA452)] {
+        let legacy = format!(r#"{{"format":"rustine","version":1,"info":{{"theme":{id}}}}}"#);
+        assert_eq!(json::project_from_json(legacy.as_bytes()).unwrap().info.skin.accent, accent);
+    }
     for i in 0..PRESET_NAMES.len() {
         let s = Skin::preset(i);
         assert_eq!(json::skin_from_json(&json::skin_to_json(&s)), Some(s))

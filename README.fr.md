@@ -56,7 +56,8 @@ Tout est visible dans une seule fenêtre :
 
 Le panneau central est un éditeur visuel : il montre le patch tel qu'il sera.
 
-- **Dix apparences** sont disponibles dans le studio. Neon, Ember, Matrix et Terminal utilisent le rendu rétro. Pro Light, Pro Dark, Graphite, Nordic, Midnight et Industrial utilisent le rendu moderne.
+- **Neuf apparences** sont disponibles dans le studio. Neon, Ember, Matrix et Overdrive utilisent le rendu rétro. Pro Light, Pro Dark, Inferno, Industrial et Sakura utilisent le rendu moderne.
+- **Inferno** présente un démon cornu sous une éclipse rouge et un rubis ailé. **Overdrive** associe une ville nocturne en pixel art à un éclair ailé. **Sakura** associe le mont Fuji et les cerisiers en fleurs à un emblème floral. Ces trois modèles remplacent le fond et le logo du projet par leurs propres images. Ctrl+Z rétablit l’apparence précédente.
 - **Rendu** permet de choisir *Rétro* ou *Moderne* indépendamment des effets de fond et des barres lumineuses. Le projet et le skin conservent ce choix.
 - En mode *Moderne*, ajustez le rayon des coins, l’intensité de l’ombre, la marge intérieure des informations et du journal, et l’espacement des boutons. Sur les petits blocs, les marges et les écarts sont limités pour préserver la lisibilité.
 - **Effets de fond** : étoiles, braises, neige… et sept effets de démo Amiga / Atari ST, calculés sans carte graphique (`crates/rustine-render`) : ville électronique, vallée vectorielle, tunnel, blobs, métamorphoses, rotozoom, balle à damier.
@@ -65,11 +66,13 @@ Le panneau central est un éditeur visuel : il montre le patch tel qu'il sera.
   Ils s'aimantent entre eux, sauf avec *Alt*. Les informations et les boutons ne se masquent pas.
 - **Taille de la fenêtre** : tirer son bord droit, son bord bas ou le coin (360 x 300 à 1200 x 900) ; les blocs suivent.
 - **Couleurs, effet de fond, images** (fond et logo) dans le panneau *Look*. Ctrl+Z annule.
+- **Images → Exporter les images des modèles** crée un dossier `Rustine-skins` avec les six PNG des modèles illustrés. Chaque fond et chaque logo transparent est un fichier séparé, sans texte ni effets animés. Modifiez le PNG dans Photoshop, GIMP ou un autre éditeur, puis chargez-le avec *Fond* ou *Logo*. Un nouvel export crée un dossier numéroté pour préserver vos retouches.
+  Pour travailler à plus grande échelle, téléchargez les [six originaux en haute résolution](https://github.com/Antidote1911/rustine/releases/download/v0.5.0/Rustine-skins-HD.zip).
 - **Mes skins** : enregistre l'apparence, images comprises, dans un fichier `.rustineskin` à réutiliser ou à partager.
 
 ### Outils du studio
 
-- **Accueil** affiche les projets récents et les dix modèles. Décochez *Afficher au démarrage* pour ouvrir directement le studio. Le menu *Affichage* permet de rouvrir l’accueil, de passer au thème clair et de personnaliser les raccourcis.
+- **Accueil** affiche les projets récents et les neuf modèles. Décochez *Afficher au démarrage* pour ouvrir directement le studio. Le menu *Affichage* permet de rouvrir l’accueil, de passer au thème clair et de personnaliser les raccourcis.
 - **Sélection** affiche les coordonnées et les dimensions du bloc actif. Le verrouillage empêche les déplacements et redimensionnements. Utilisez Ctrl+clic puis *Organiser* pour aligner plusieurs blocs. Pour les répartir, sélectionnez au moins trois blocs et laissez assez de place sur l’axe choisi.
 - **Dupliquer** ajoute une copie graphique fixe, sans interaction, dans la limite de 26 copies par skin. Suppr libère l’emplacement. Le zoom de 50 à 200 % ne change pas la résolution. Pour échantillonner une couleur, choisissez la cible dans *Pipette*, puis cliquez dans l’aperçu. Échap annule.
 - **Calques** affiche les éléments du premier plan vers le fond. Choisissez un calque puis utilisez *Monter*, *Descendre*, *Renommer*, *Visible* ou *Verrouillé*. Les boutons restent au premier plan. Le bloc d’informations et les boutons restent visibles. Les modifications sont validées ensemble.
