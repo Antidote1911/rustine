@@ -34,11 +34,36 @@ fn compare_executables() {
         }
         b[(s.raw + s.size / 2 + 20) as usize] ^= 1; // groupe voisin
         let plain = Rules { memory: false, calls: false, conditional: false, ..Default::default() };
-        for (rules, marked) in [(Rules::default(), true), (plain, false), (Rules { min_length: 6, ..Default::default() }, true)] {
+        let cases = [Rules::default(), plain, Rules { min_length: 6, ..Default::default() }];
+        for rules in cases {
             let (entries, _) = generate_patterns(&a, &b, &rules).unwrap();
             assert!(replay(&a, &entries) == b, "{platform:?} {rules:?}");
-            let wild: usize = entries.iter().map(|e| Pattern::parse(&e.search).unwrap()).map(|p| p.len() - p.fixed()).sum();
-            assert_eq!(wild > 8, marked, "{platform:?} {rules:?} : {wild} jokers")
+        }
+
+        // Aux positions ci-dessus, le nombre d'adresses dépend de l'éditeur de liens.
+        // Sur une copie en mémoire, vérifions exactement les trois types de jokers.
+        let mut sample = a.into_owned();
+        let at = s.raw as usize;
+        let bytes = [
+            0xE8, 1, 0, 0, 0, // appel
+            0x0F, 0x85, 2, 0, 0, 0, // saut conditionnel
+            0x48, 0x8B, 0x05, 3, 0, 0, 0, // lecture relative à RIP
+        ];
+        sample[at..at + bytes.len()].copy_from_slice(&bytes);
+        let mut changed = sample.clone();
+        changed[at..at + bytes.len()].fill(0xFF);
+        let single = [Rules { calls: true, ..plain }, Rules { conditional: true, ..plain }, Rules { memory: true, ..plain }];
+        for rules in cases.into_iter().chain(single) {
+            let (entries, _) = generate_patterns(&sample, &changed, &rules).unwrap();
+            assert!(replay(&sample, &entries) == changed, "{platform:?} {rules:?}");
+            let mut expected = bytes.map(Some);
+            for (enabled, range) in [(rules.calls, 1..5), (rules.conditional, 7..11), (rules.memory, 14..18)] {
+                if enabled {
+                    expected[range].fill(None);
+                }
+            }
+            let pattern = Pattern::parse(&entries[0].search).unwrap();
+            assert!(pattern.0.windows(bytes.len()).any(|w| w == expected), "{platform:?} {rules:?} : {pattern}");
         }
     }
     assert!(generate_patterns(b"abc", b"ab", &Rules::default()).is_err());
