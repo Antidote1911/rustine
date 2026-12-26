@@ -400,6 +400,110 @@ fn s_(t: &str) -> String {
     t.into()
 }
 
+impl Bench {
+    fn set_color(&mut self, name: &str, rgb: u32) {
+        use eframe::egui::Role;
+        self.h.get_by_role_and_label(Role::Button, name).click();
+        self.steps(3);
+        let hex =
+            |n: &egui_kittest::kittest::AccessKitNode<'_>| n.role() == Role::TextInput && n.value().is_some_and(|s| s.starts_with('#'));
+        self.h.get_by(hex).click();
+        self.steps(2);
+        self.keys(Modifiers::COMMAND, Key::A);
+        let code = format!("#{rgb:06X}");
+        for part in [&code[..4], &code[4..]] {
+            self.h.event(Event::Text(s(part)));
+            self.steps(2);
+        }
+        assert_eq!(self.h.get_by(hex).accesskit_node().value(), Some(code), "{name}");
+        self.key(Key::Escape);
+        assert!(self.h.query_by(hex).is_none(), "{name}");
+    }
+    fn reset_color(&mut self, name: &str) {
+        self.h.get_by_role_and_label(eframe::egui::Role::Button, name).click_secondary();
+        self.steps(3)
+    }
+}
+
+#[test]
+fn palette_and_gradient() {
+    let mut b = Bench::new(&Project::default());
+    let names = ["Accent", "Text", "Labels", "Panels", "Background, top", "Background, bottom"];
+    let colors = [0x1183AB, 0x221133, 0x337F02, 0x443399, 0x55AA22, 0x660009];
+    for (name, rgb) in names.into_iter().zip(colors) {
+        b.set_color(name, rgb);
+    }
+    let skin = &b.project().info.skin;
+    assert_eq!([skin.accent, skin.text, skin.label, skin.panel, skin.top, skin.bottom], colors);
+    b.click("Gradient...");
+    b.set_color("Color", 0x123456);
+    b.click("Add stop");
+    b.set_color("Color", 0xABCDEF);
+    b.h.get_by_role_and_label(eframe::egui::Role::Row, "100 % #660009 100 %").click();
+    b.steps(3);
+    b.set_color("Color", 0xBBAACC);
+    b.click("Save");
+    let skin = &b.project().info.skin;
+    assert_eq!([skin.top, skin.stops[0].color, skin.bottom], [0x123456, 0xABCDEF, 0xBBAACC]);
+}
+
+#[test]
+fn button_icons() {
+    use eframe::egui::Role;
+    let mut p = Project::default();
+    p.info.skin.modern = true;
+    let mut b = Bench::new(&p);
+    let icons = [("Patch Icon", "←"), ("Restore Icon", "→"), ("About Icon", "↑"), ("Exit Icon", "↓")];
+    b.click("Customize buttons...");
+    for (name, arrow) in icons {
+        b.h.get_by_role_and_label(Role::ComboBox, name).click();
+        b.steps(3);
+        b.click(arrow);
+    }
+    b.click("Save");
+    b.click("Customize buttons...");
+    for (i, (name, arrow)) in icons.into_iter().enumerate() {
+        assert_eq!(b.project().info.skin.action(i).icon, arrow);
+        assert_eq!(b.h.get_by_role_and_label(Role::ComboBox, name).accesskit_node().value().as_deref(), Some(arrow));
+    }
+}
+
+#[test]
+fn button_and_progress_colors() {
+    use rustine_core::skin::AUTO;
+    let mut p = Project::default();
+    p.info.skin.modern = true;
+    let mut b = Bench::new(&p);
+    for reset in [false, true] {
+        b.click("Customize buttons...");
+        for (i, button) in ["Patch", "Restore", "About", "Exit"].into_iter().enumerate() {
+            for (j, state) in ["Color", "Hover", "Pressed", "Disabled"].into_iter().enumerate() {
+                let name = format!("{button} {state}");
+                if reset { b.reset_color(&name) } else { b.set_color(&name, 0xA00000 + (4 * i + j) as u32) }
+            }
+        }
+        b.click("Save");
+        let skin = &b.project().info.skin;
+        for i in 0..4 {
+            let states = skin.states(i);
+            let got = [skin.action(i).color, states.hover, states.pressed, states.disabled];
+            let expected = [0, 1, 2, 3].map(|j| if reset { AUTO } else { 0xA00000 + 4 * i as u32 + j });
+            assert_eq!(got, expected, "bouton {i}");
+        }
+        b.click("Progress bar...");
+        if reset {
+            b.reset_color("Fill");
+            b.reset_color("Track");
+        } else {
+            b.set_color("Fill", 0xAABBCC);
+            b.set_color("Track", 0x332211);
+        }
+        b.click("Save");
+        let bar = &b.project().info.skin.progress;
+        assert_eq!([bar.fill, bar.track], if reset { [AUTO; 2] } else { [0xAABBCC, 0x332211] });
+    }
+}
+
 #[test]
 fn looks_and_dialogs() {
     let mut b = Bench::new(&Project::default());

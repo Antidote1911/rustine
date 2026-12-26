@@ -765,9 +765,10 @@ pub fn color_button(ui: &mut Ui, name: &str, c: &mut u32, auto: Option<u32>) -> 
         {
             *c = v
         }
-        // en dehors de la saisie, le champ suit la palette
+        // has_focus() consulte le contexte egui, déjà verrouillé dans data_mut.
+        let focused = edit.has_focus();
         ui.data_mut(|d| {
-            if edit.has_focus() {
+            if focused {
                 d.insert_temp(id, typed);
             } else {
                 d.remove::<String>(id)

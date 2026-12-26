@@ -232,6 +232,8 @@ impl Form<Skin> for ButtonsForm {
     }
     fn ui(&mut self, ui: &mut Ui, _: &mut Cx) {
         const ICONS: [&str; 12] = ["", "▶", "■", "←", "→", "↑", "↓", "•", "♪", "+", "?", "×"];
+        // La police à chasse fixe fournie par egui contient les quatre flèches.
+        let symbol = |icon: &str| RichText::new(icon).monospace().size(16.0);
         let s = &mut self.0;
         let accent = s.accent;
         Grid::new("buttons").num_columns(10).striped(true).show(ui, |ui| {
@@ -246,10 +248,10 @@ impl Form<Skin> for ButtonsForm {
                 ui.add_sized([120.0, 20.0], TextEdit::singleline(&mut a.label).hint_text(name).char_limit(40));
                 ComboBox::from_id_salt(("icon", i))
                     .width(44.0)
-                    .selected_text(&a.icon)
+                    .selected_text(symbol(&a.icon))
                     .show_ui(ui, |ui| {
                         for icon in ICONS {
-                            ui.selectable_value(&mut a.icon, icon.into(), icon);
+                            ui.selectable_value(&mut a.icon, icon.into(), symbol(icon));
                         }
                     })
                     .response
