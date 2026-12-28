@@ -22,7 +22,7 @@ app=$work/AppDir
 install -Dm755 target/release/rustine "$app/usr/bin/rustine"
 install -Dm644 packaging/rustine.desktop "$app/usr/share/applications/rustine.desktop"
 install -Dm644 crates/rustine/resources/icon.png "$app/usr/share/icons/hicolor/256x256/apps/rustine.png"
-install -Dm644 -t "$app/usr/share/doc/rustine" LICENSE README.md README.fr.md THIRD-PARTY.md docs/manual.html licenses/*
+install -Dm644 -t "$app/usr/share/doc/rustine" LICENSE README.md README.fr.md TECHNICAL.md TECHNICAL.fr.md THIRD-PARTY.md docs/manual.html licenses/*
 ln -s usr/bin/rustine "$app/AppRun"
 ln -s usr/share/applications/rustine.desktop usr/share/icons/hicolor/256x256/apps/rustine.png "$app/"
 ln -s rustine.png "$app/.DirIcon"

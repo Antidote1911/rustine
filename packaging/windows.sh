@@ -8,7 +8,7 @@ trap 'rm -rf "$work"' EXIT
 
 files=$work/Rustine
 mkdir -p "$files/docs"
-cp dist/rustine.exe README.md README.fr.md THIRD-PARTY.md "$files/"
+cp dist/rustine.exe README.md README.fr.md TECHNICAL.md TECHNICAL.fr.md THIRD-PARTY.md "$files/"
 cp LICENSE "$files/LICENSE.txt"
 cp docs/manual.html "$files/docs/"
 cp -r licenses "$files/"
