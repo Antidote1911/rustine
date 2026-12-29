@@ -10,7 +10,7 @@ Projects are `.rustine` files and skins `.rustineskin` files.
 
 ## Good to know
 
-- Everything is Rust: no Qt, no C library. The studio is one file that contains the patch templates and the manual.
+- Patches are all Rust: one standalone file, with no Qt and no library to install. The studio uses Qt 6 for its window; its engine is in Rust and contains the patch templates and the manual.
 - Patches need **Windows 10 or later**, because of the Rust standard library.
 - Regular expressions use `fancy-regex`, with the same results as PCRE2 on common patterns. Refused when the patch is created: recursion and subroutine calls (`(?R)`, `(?1)`, `(?&name)`), `(?|…)`, verbs (`(*SKIP)`, `(*UTF)`…), `\X` and PCRE-only properties (`\p{Xan}`). Three differences stay silent: `\w` does not match digits such as `²`, `a{1, 2}` with a space is not a repetition, and `$` does not stand between `\r` and `\n` (so `\r?$` leaves the `\r` in place).
 - The studio language follows the system at first, language and theme change at once, and Ctrl+wheel zooms the preview.
@@ -26,18 +26,21 @@ The [Releases](https://github.com/Antidote1911/rustine/releases) page offers:
 | `Rustine-…-windows-x64-portable.zip` | Windows, nothing to install: unzip it, everything stays in the folder |
 
 The programs are not signed: Windows may show a warning the first time. `sha256sum --check SHA256SUMS` checks the downloads.
-The studio needs OpenGL 2 or later.
+Qt comes with the studio in these three files.
 
 ## Build
 
-You need Rust 1.99 or later with the `x86_64-unknown-linux-musl` and `x86_64-pc-windows-gnu` targets, and MinGW-w64 for the Windows patches.
+You need Rust 1.99 or later with the `x86_64-unknown-linux-musl` and `x86_64-pc-windows-gnu` targets, and MinGW-w64 for the Windows patches. The studio window needs CMake, Ninja, a C++20 compiler and Qt 6.5 or later (`qt6-base` and `qt6-svg` on Arch). `QT_DIR=folder ./build.sh` picks another Qt than the system one.
 
 ```sh
 rustup target add x86_64-unknown-linux-musl x86_64-pc-windows-gnu
 ./build.sh            # target/release/rustine
 ./build.sh test run   # then test and start; ./build.sh --help for the rest
 ./build.sh install    # into ~/.local
+./build.sh windows    # the studio for Windows, with Qt, in dist/windows
 ```
+
+For Windows and for the AppImage, `studio/qt.sh` downloads the official Qt into `target/qt`, with `aqt` or `uv`. The Windows build also downloads llvm-mingw and needs the `x86_64-pc-windows-gnullvm` target.
 
 The tests use Wine, upx, xvfb and qemu-user when they are present. With qemu-user, they check that a Linux patch works on a processor without AVX.
 
@@ -222,6 +225,7 @@ GitHub Actions builds, tests on Linux and Windows, then publishes the files. Loc
 - `crates/rustine-render`: the patch window, drawn in software, shared by the patches and the studio
 - `crates/rustine-music`: XM, MOD and S3M player
 - `crates/rustine-stub`: the patch (X11 or Win32)
-- `crates/rustine`: the studio (egui) and its command line
+- `crates/rustine`: the studio engine and its command line
+- `studio`: the studio window (C++, Qt 6), which calls that engine through `studio/src/bridge.h`
 
 GPL v3. See [THIRD-PARTY.md](THIRD-PARTY.md) for the other parts.

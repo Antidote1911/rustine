@@ -1,7 +1,5 @@
 //! Lecteur de la musique du projet.
 
-use super::kit::Cx;
-use eframe::egui::*;
 use rustine_core::Bytes;
 use rustine_music::{Output, RATE, Source, decode};
 use std::sync::Arc;
@@ -58,7 +56,7 @@ impl Player {
     pub fn playing(&self) -> bool {
         self.output.is_some() || self.wanted
     }
-    pub fn set_music(&mut self, ctx: &Context, data: &Bytes) {
+    pub fn set_music(&mut self, data: &Bytes) {
         if *data == self.data {
             return;
         }
@@ -69,11 +67,10 @@ impl Player {
         }
         let (send, receive) = channel();
         self.decoding = Some(receive);
-        let (data, ctx) = (data.clone(), ctx.clone());
+        let data = data.clone();
         std::thread::spawn(move || {
             let title = rustine_music::Music::new(&data).map(|m| m.title().trim().to_string()).unwrap_or_default();
             let _ = send.send((title, decode(&data).unwrap_or_default()));
-            ctx.request_repaint()
         });
     }
     pub fn play(&mut self) {
@@ -91,8 +88,8 @@ impl Player {
         self.track.at.store(0, Ordering::Relaxed)
     }
 
-    /// Renvoie -1 ou 1 pour le module précédent ou suivant du dossier.
-    pub fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) -> i32 {
+    /// Prend le morceau dès qu'il est décodé, et suit le volume (0 à 100).
+    pub fn update(&mut self, volume: u32) {
         if let Some((title, pcm)) = self.decoding.as_ref().and_then(|r| r.try_recv().ok()) {
             self.decoding = None;
             self.title = title;
@@ -101,53 +98,24 @@ impl Player {
                 self.play()
             }
         }
-        let track = self.track.clone();
-        let v = cx.settings.volume as f32;
-        track.volume.store((v * v / 10_000.0).to_bits(), Ordering::Relaxed);
-        let (n, at) = (track.frames(), track.at.load(Ordering::Relaxed));
-        ui.horizontal(|ui| {
-            let time = format!("{} / {}", clock(at), clock(n));
-            let name = if self.data.is_empty() {
-                tr!("no music").to_string()
-            } else if self.decoding.is_some() {
-                "♪ …".into()
-            } else {
-                format!("♪ {}", if self.title.is_empty() { tr!("untitled module") } else { &self.title })
-            };
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.label(time);
-                ui.with_layout(Layout::left_to_right(Align::Center), |ui| ui.add(Label::new(name).truncate()))
-            })
-        });
-        let mut step = 0;
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 3.0;
-            if ui.button("⏮").on_hover_text(tr!("previous module in the same folder")).clicked() {
-                step = -1
-            }
-            let (icon, tip) = if self.playing() { ("⏸", "Pause") } else { ("▶", "Play") };
-            if ui.add_enabled(!self.data.is_empty(), Button::new(icon)).on_hover_text(tr!(tip)).clicked() {
-                if self.playing() { self.pause() } else { self.play() }
-            }
-            if ui.add_enabled(!self.data.is_empty(), Button::new("⏹")).on_hover_text(tr!("Stop")).clicked() {
-                self.stop()
-            }
-            if ui.button("⏭").on_hover_text(tr!("next module in the same folder")).clicked() {
-                step = 1
-            }
-            ui.spacing_mut().slider_width = (ui.available_width() - 95.0).max(30.0);
-            let mut to = at;
-            ui.add_enabled_ui(n > 0, |ui| {
-                if ui.add(Slider::new(&mut to, 0..=n.max(1)).show_value(false)).accessible_name(tr!("Position")).changed() {
-                    track.at.store(to.min(n), Ordering::Relaxed)
-                }
-            });
-            ui.label("🔊");
-            ui.spacing_mut().slider_width = 56.0;
-            ui.add(Slider::new(&mut cx.settings.volume, 0..=100).show_value(false))
-                .accessible_name(tr!("Volume (in this program only)"))
-                .on_hover_text(tr!("Volume (in this program only)"))
-        });
-        step
+        let v = volume as f32;
+        self.track.volume.store((v * v / 10_000.0).to_bits(), Ordering::Relaxed)
+    }
+    pub fn seek(&self, to: usize) {
+        self.track.at.store(to.min(self.track.frames()), Ordering::Relaxed)
+    }
+    pub fn status(&self) -> serde_json::Value {
+        let (total, at) = (self.track.frames(), self.track.at.load(Ordering::Relaxed));
+        let name = if self.data.is_empty() {
+            tr!("no music").to_string()
+        } else if self.decoding.is_some() {
+            "♪ …".into()
+        } else {
+            format!("♪ {}", if self.title.is_empty() { tr!("untitled module") } else { &self.title })
+        };
+        serde_json::json!({
+            "name": name, "time": format!("{} / {}", clock(at), clock(total)), "at": at, "total": total,
+            "playing": self.playing(), "music": !self.data.is_empty(),
+        })
     }
 }

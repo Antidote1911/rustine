@@ -1,10 +1,9 @@
-#![cfg_attr(windows, windows_subsystem = "windows")]
+//! La ligne de commande.
 
-use rustine::build::{Options, Platform, create};
-use rustine::document::read_project;
-use rustine::review::review;
+use crate::build::{Options, Platform, create};
+use crate::document::read_project;
+use crate::review::review;
 use std::path::PathBuf;
-use std::process::ExitCode;
 
 const HELP: &str = "Rustine - an old-school patcher
 
@@ -80,7 +79,13 @@ fn build(a: Arguments) -> Result<(), String> {
     Ok(())
 }
 
-fn main() -> ExitCode {
+/// Ce que demande la ligne de commande : ouvrir la fenêtre, ou quitter avec ce code.
+pub enum Start {
+    Window,
+    Quit(i32),
+}
+
+pub fn start() -> Start {
     // Programme sans console : les textes vont dans celle d'où il est lancé.
     #[cfg(windows)]
     unsafe {
@@ -91,31 +96,21 @@ fn main() -> ExitCode {
         Ok(a) => a,
         Err((text, false)) => {
             println!("{text}");
-            return ExitCode::SUCCESS;
+            return Start::Quit(0);
         }
         Err((text, true)) => {
             eprintln!("{text}");
-            return ExitCode::from(2);
+            return Start::Quit(2);
         }
     };
     if a.outputs.is_empty() {
-        let r = rustine::ui::open(a.project);
-        // Lancé depuis un menu, personne ne lirait le terminal.
-        if let Err(e) = &r {
-            let text = format!("Rustine needs OpenGL 2 or later to open its window.\n\n{e}");
-            rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("Rustine").set_description(text).show();
-        }
-        return finish(r);
+        return Start::Window;
     }
-    finish(build(a))
-}
-
-fn finish(r: Result<(), String>) -> ExitCode {
-    match r {
-        Ok(()) => ExitCode::SUCCESS,
+    match build(a) {
+        Ok(()) => Start::Quit(0),
         Err(e) => {
             eprintln!("{e}");
-            ExitCode::FAILURE
+            Start::Quit(1)
         }
     }
 }

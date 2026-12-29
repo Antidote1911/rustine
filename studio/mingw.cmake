@@ -1,0 +1,11 @@
+# Compilation pour Windows avec llvm-mingw ; voir windows.sh.
+set(CMAKE_SYSTEM_NAME Windows)
+set(CMAKE_SYSTEM_PROCESSOR AMD64)
+set(tools $ENV{LLVM_MINGW}/bin/x86_64-w64-mingw32)
+set(CMAKE_C_COMPILER ${tools}-clang)
+set(CMAKE_CXX_COMPILER ${tools}-clang++)
+set(CMAKE_RC_COMPILER ${tools}-windres)
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE BOTH)

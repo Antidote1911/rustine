@@ -1,0 +1,440 @@
+{
+    "format": "rustine",
+    "info": {
+        "about": "",
+        "admin": false,
+        "application": "",
+        "author": "",
+        "caption": "Patch",
+        "date": "",
+        "icon": "",
+        "iconPath": "",
+        "loader": false,
+        "music": "",
+        "musicPath": "",
+        "releaseInfo": "",
+        "scrollText": "",
+        "skin": {
+            "about": {
+                "color": 16777216,
+                "height": 0,
+                "icon": "",
+                "label": "",
+                "solid": false,
+                "width": 0
+            },
+            "aboutStates": {
+                "disabled": 16777216,
+                "hover": 16777216,
+                "pressed": 16777216
+            },
+            "accent": 3531007,
+            "angle": 90,
+            "background": "",
+            "bars": true,
+            "bottom": 1380395,
+            "buttonGap": 8,
+            "buttons": {
+                "h": 26,
+                "hidden": false,
+                "w": 408,
+                "x": 76,
+                "y": 458
+            },
+            "copyA": {
+                "h": 32,
+                "hidden": true,
+                "w": 32,
+                "x": 0,
+                "y": 0
+            },
+            "copyB": {
+                "h": 32,
+                "hidden": true,
+                "w": 32,
+                "x": 0,
+                "y": 0
+            },
+            "effect": 1,
+            "endOpacity": 100,
+            "exit": {
+                "color": 16777216,
+                "height": 0,
+                "icon": "",
+                "label": "",
+                "solid": false,
+                "width": 0
+            },
+            "exitStates": {
+                "disabled": 16777216,
+                "hover": 16777216,
+                "pressed": 16777216
+            },
+            "extraLayers": [],
+            "fields": {
+                "h": 72,
+                "hidden": false,
+                "w": 536,
+                "x": 12,
+                "y": 92
+            },
+            "fontName": "",
+            "fontSize": 13,
+            "fontWeight": 400,
+            "glyphs": "",
+            "gradientOverImage": false,
+            "height": 492,
+            "imageA": "",
+            "imageB": "",
+            "info": {
+                "h": 216,
+                "hidden": false,
+                "w": 536,
+                "x": 12,
+                "y": 164
+            },
+            "label": 8160168,
+            "layerNames": [],
+            "light": 50,
+            "locks": 0,
+            "logo": {
+                "h": 128,
+                "hidden": false,
+                "w": 128,
+                "x": 408,
+                "y": 240
+            },
+            "logoImage": "",
+            "modern": false,
+            "opacity": 80,
+            "order": "AAIDAQQFBgc=",
+            "padding": 8,
+            "panel": 724252,
+            "primary": {
+                "color": 16777216,
+                "height": 0,
+                "icon": "",
+                "label": "",
+                "solid": true,
+                "width": 0
+            },
+            "primaryStates": {
+                "disabled": 16777216,
+                "hover": 16777216,
+                "pressed": 16777216
+            },
+            "progress": {
+                "fill": 16777216,
+                "height": 8,
+                "hidden": false,
+                "style": 0,
+                "text": 3,
+                "top": false,
+                "track": 16777216
+            },
+            "radius": 0,
+            "restore": {
+                "color": 16777216,
+                "height": 0,
+                "icon": "",
+                "label": "",
+                "solid": false,
+                "width": 0
+            },
+            "restoreStates": {
+                "disabled": 16777216,
+                "hover": 16777216,
+                "pressed": 16777216
+            },
+            "scroller": {
+                "h": 62,
+                "hidden": false,
+                "w": 560,
+                "x": 0,
+                "y": 384
+            },
+            "shadow": 0,
+            "startOpacity": 100,
+            "stops": [],
+            "text": 15922431,
+            "title": {
+                "h": 82,
+                "hidden": false,
+                "w": 560,
+                "x": 0,
+                "y": 0
+            },
+            "top": 658200,
+            "width": 560
+        },
+        "url": ""
+    },
+    "modules": [
+        {
+            "checkCrc": true,
+            "crc": 3735928559,
+            "entries": [
+                {
+                    "new": 2,
+                    "offset": "0x123456789",
+                    "old": 241
+                },
+                {
+                    "new": 2,
+                    "offset": "0x3",
+                    "old": 241
+                }
+            ],
+            "fixChecksum": true,
+            "keepTime": true,
+            "mode": 2,
+            "module": "offsetPatch",
+            "newSize": "0x600",
+            "oldSize": "0x500",
+            "skipOldBytes": true,
+            "target": "a.exe",
+            "tryUsed": true
+        },
+        {
+            "entries": [
+                {
+                    "comment": "un\ndeux",
+                    "match": 3,
+                    "replace": "?? 01 ??",
+                    "search": "12 ?? 34"
+                }
+            ],
+            "fixChecksum": true,
+            "keepTime": true,
+            "module": "searchReplace",
+            "target": "b.exe",
+            "tryUsed": true
+        },
+        {
+            "entries": [
+                {
+                    "caseSensitive": true,
+                    "find": "a+\nb",
+                    "findEnv": false,
+                    "mode": 2,
+                    "multiWildcard": false,
+                    "regex": true,
+                    "replace": "$0é",
+                    "replaceEnv": false,
+                    "singleWildcard": false,
+                    "userInput": false,
+                    "wholeWord": false
+                }
+            ],
+            "keepTime": true,
+            "module": "textPatch",
+            "target": "c.ini",
+            "tryUsed": true
+        },
+        {
+            "module": "registryPatch",
+            "reg64": false,
+            "resolveEnv": true,
+            "text": "REGEDIT4\n\n[HKEY_CURRENT_USER\\A]\n\"b\"=\"c\"\n"
+        },
+        {
+            "entries": [
+                {
+                    "key": "HKCU\\x",
+                    "trim": true,
+                    "value": "y",
+                    "variable": "v"
+                }
+            ],
+            "module": "registryPaths",
+            "reg64": false
+        },
+        {
+            "caseSensitive": true,
+            "expected": "z",
+            "key": "HKCU\\x",
+            "module": "registryCheck",
+            "multiWildcard": true,
+            "query": 5,
+            "reg64": false,
+            "singleWildcard": true,
+            "type": 4,
+            "value": "v"
+        },
+        {
+            "atOffset": true,
+            "checkCrc": true,
+            "checkMd5": true,
+            "checkPattern": true,
+            "checkSize": true,
+            "crc": 4660,
+            "exists": true,
+            "md5": "0123456789abcdef0123456789abcdef",
+            "module": "fileCheck",
+            "offset": "0x40",
+            "pattern": "AB ?? CD",
+            "size": "0x4d",
+            "target": "d.dll",
+            "writable": true
+        },
+        {
+            "attributes": {
+                "archive": true,
+                "compressed": true,
+                "executable": true,
+                "hidden": true,
+                "readonly": true,
+                "system": true
+            },
+            "base": "a.exe",
+            "data": "AQID",
+            "deleteAfter": true,
+            "execute": true,
+            "ifExists": 3,
+            "known": 4,
+            "module": "attachedFile",
+            "overwrite": false,
+            "parameters": "-x",
+            "path": "sous/é.bin",
+            "selectPath": false,
+            "to": 2,
+            "wait": true
+        },
+        {
+            "attributes": {
+                "archive": false,
+                "compressed": false,
+                "executable": false,
+                "hidden": false,
+                "readonly": false,
+                "system": false
+            },
+            "base": "",
+            "data": "AQ==",
+            "deleteAfter": false,
+            "execute": false,
+            "ifExists": 0,
+            "known": 1,
+            "module": "attachedFile",
+            "overwrite": false,
+            "parameters": "",
+            "path": "%x%/a",
+            "selectPath": true,
+            "to": 0,
+            "wait": false
+        },
+        {
+            "base": "dossier",
+            "emptyFolders": [
+                "vide"
+            ],
+            "files": [
+                {
+                    "data": "CQ==",
+                    "executable": true,
+                    "path": "a/b"
+                }
+            ],
+            "ifExists": 2,
+            "known": 4,
+            "module": "attachedFolder",
+            "path": "mods/fr",
+            "to": 4
+        },
+        {
+            "backward": true,
+            "module": "event",
+            "steps": 4,
+            "stop": false,
+            "when": 2
+        },
+        {
+            "module": "deleteFile",
+            "target": "e"
+        },
+        {
+            "destination": "g/",
+            "module": "moveFile",
+            "overwrite": true,
+            "source": "f"
+        },
+        {
+            "accessed": false,
+            "created": false,
+            "modified": true,
+            "module": "fileTime",
+            "target": "h",
+            "variable": "t",
+            "write": true
+        },
+        {
+            "folder": "i",
+            "module": "findNextFile",
+            "name": "*.so",
+            "subfolders": true,
+            "variable": "j"
+        },
+        {
+            "module": "logMessage",
+            "resolveEnv": false,
+            "text": "bonjour\n%PATH%"
+        },
+        {
+            "arch": 2,
+            "build": 9200,
+            "edition": 2,
+            "match": 2,
+            "module": "windowsCheck"
+        },
+        {
+            "entries": [
+                {
+                    "address": "0x99",
+                    "library": "l.dll",
+                    "match": 0,
+                    "replace": "02",
+                    "search": "01",
+                    "useAddress": true
+                },
+                {
+                    "address": "0x0",
+                    "library": "",
+                    "match": 5,
+                    "replace": "?? 03",
+                    "search": "01 ??",
+                    "useAddress": false
+                }
+            ],
+            "module": "loader",
+            "parameters": "-y",
+            "target": "k.exe",
+            "timeout": 33,
+            "wait": true
+        },
+        {
+            "ask": false,
+            "contains": "m.exe",
+            "entries": [
+                {
+                    "from": 2,
+                    "known": 7,
+                    "path": "HKLM\\n",
+                    "reg64": true,
+                    "subfolder": "p",
+                    "value": "o"
+                },
+                {
+                    "from": 1,
+                    "known": 6,
+                    "path": "",
+                    "reg64": false,
+                    "subfolder": "",
+                    "value": ""
+                }
+            ],
+            "module": "setFolder",
+            "variable": "dossier"
+        }
+    ],
+    "version": 1
+}

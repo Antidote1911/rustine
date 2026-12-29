@@ -1,5 +1,5 @@
 #!/bin/bash
-# Compile Rustine. Les actions s'enchaînent : ./build.sh test run
+# Compile Rustine : les modèles de patchs, le moteur (Rust) et le studio (C++, Qt 6). Les actions s'enchaînent : ./build.sh test run
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
@@ -10,7 +10,7 @@ Usage : ./build.sh [action...]
   test       compile puis lance tous les tests
   run        compile puis ouvre Rustine
   install    compile puis installe dans ~/.local (ou PREFIX=/usr/local)
-  windows    compile aussi le studio pour Windows, dans dist/ (seul : sans celui de Linux)
+  windows    compile aussi le studio pour Windows, avec Qt, dans dist/windows (seul : sans celui de Linux)
   stubs      seulement les modèles de patchs
   --linux    sans le modèle Windows (MinGW-w64 inutile)
   --help     cette aide
@@ -57,12 +57,20 @@ if [ $windows = 1 ]; then
 fi
 [ $stubs = 1 ] && exit
 
-[ "$*" = windows ] || cargo build --quiet --locked --release -p rustine
-if [ $exe = 1 ]; then
-    CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="$generic -C target-feature=+crt-static" cargo build --quiet --locked --release -p rustine --target $mingw
-    install -D target/$mingw/release/rustine.exe dist/rustine.exe
-    echo "Prêt : $PWD/dist/rustine.exe"
+# Le studio. CMake lance cargo pour le moteur.
+need() { command -v "$1" > /dev/null || { echo "Manquant : $1 ($2)" >&2; exit 1; }; }
+need cmake "paquet cmake"
+need ninja "paquet ninja"
+if [ "$*" != windows ]; then
+    if ! log=$(cmake -S studio -B target/studio -G Ninja -DCMAKE_BUILD_TYPE=Release ${QT_DIR:+"-DCMAKE_PREFIX_PATH=$QT_DIR"} 2>&1); then
+        echo "$log" >&2
+        echo "Il faut Qt 6.5 ou plus récent : paquets qt6-base et qt6-svg (Arch), qt6-base-dev et qt6-svg-dev (Debian, Ubuntu)." >&2
+        exit 1
+    fi
+    cmake --build target/studio
+    install -Dm755 target/studio/rustine target/release/rustine
 fi
+if [ $exe = 1 ]; then studio/windows.sh; fi
 if [ $test = 1 ]; then tests/run.sh; fi
 if [ $install = 1 ]; then
     prefix=${PREFIX:-$HOME/.local}

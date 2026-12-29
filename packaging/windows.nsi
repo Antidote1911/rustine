@@ -1,4 +1,4 @@
-; Installateur Windows : makensis -DVERSION=1.2.3 -DSOURCE=dossier -DOUTPUT=fichier.exe windows.nsi
+; Installateur Windows : makensis -DVERSION=1.2.3 -DSOURCE=dossier -DFILELIST=liste.nsh -DOUTPUT=fichier.exe windows.nsi
 ; Pour l'utilisateur courant : aucun droit d'administrateur n'est demandé.
 ; Silencieux : /S. Sans icône sur le bureau : /NODESKTOP. Sans entrée dans le menu : /NOMENU.
 Unicode true
@@ -130,17 +130,7 @@ Section "Uninstall"
   !insertmacro CLOSED
   Delete "$SMPROGRAMS\Rustine.lnk"
   Delete "$DESKTOP\Rustine.lnk"
-  Delete "$INSTDIR\rustine.exe"
-  Delete "$INSTDIR\README.md"
-  Delete "$INSTDIR\README.fr.md"
-  Delete "$INSTDIR\TECHNICAL.md"
-  Delete "$INSTDIR\TECHNICAL.fr.md"
-  Delete "$INSTDIR\LICENSE.txt"
-  Delete "$INSTDIR\THIRD-PARTY.md"
-  Delete "$INSTDIR\docs\manual.html"
-  RMDir "$INSTDIR\docs"
-  Delete "$INSTDIR\licenses\*.txt"
-  RMDir "$INSTDIR\licenses"
+  !include "${FILELIST}"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR" ; seulement s'il est vide
   DeleteRegKey HKCU "${KEY}"

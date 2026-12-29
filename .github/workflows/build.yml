@@ -40,7 +40,10 @@ jobs:
       - name: Paquets
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 upx-ucl qemu-user fonts-dejavu-core
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 upx-ucl qemu-user fonts-dejavu-core \
+            ninja-build pkg-config libasound2-dev libgl-dev libegl-dev libfontconfig1 libdbus-1-3 libxkbcommon-x11-0 libwayland-cursor0 libwayland-egl1 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1
+          pipx install aqtinstall==3.3.0
       - name: Rust
         run: |
           rustup toolchain install "$RUST" --profile minimal -c clippy -c rustfmt -t x86_64-unknown-linux-musl -t x86_64-pc-windows-gnu
@@ -49,7 +52,7 @@ jobs:
       - name: Mise en forme
         run: cargo fmt --all --check
       - name: Compilation
-        run: ./build.sh
+        run: QT_DIR=$(studio/qt.sh linux) ./build.sh
       - name: Clippy
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Tests
@@ -85,10 +88,11 @@ jobs:
       - name: Paquets
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 nsis
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 nsis ninja-build libgl-dev
+          pipx install aqtinstall==3.3.0
       - name: Rust
         run: |
-          rustup toolchain install "$RUST" --profile minimal -t x86_64-unknown-linux-musl -t x86_64-pc-windows-gnu
+          rustup toolchain install "$RUST" --profile minimal -t x86_64-unknown-linux-musl -t x86_64-pc-windows-gnu -t x86_64-pc-windows-gnullvm
           rustup default "$RUST"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Compilation

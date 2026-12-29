@@ -156,6 +156,7 @@ fn translations() {
     let mut code = String::new();
     let mut folders = vec![std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/src"))];
     folders.push(concat!(env!("CARGO_MANIFEST_DIR"), "/../rustine-core/src").into());
+    folders.push(concat!(env!("CARGO_MANIFEST_DIR"), "/../../studio/src").into());
     while let Some(d) = folders.pop() {
         for p in std::fs::read_dir(d).unwrap().map(|e| e.unwrap().path()) {
             if p.is_dir() {
@@ -165,13 +166,14 @@ fn translations() {
             }
         }
     }
-    let literal = regex::Regex::new(r#"(\btr!\(|row\(ui, |group\((?:ui|&mut ui\[.\]), |check\((?:ui|u), [^,]+, |note\(\s*ui,\s*|bad\(|label\(|button\()"((?:[^"\\]|\\.)*)""#).unwrap();
+    // Rust, puis C++ : T() et les fonctions qui l'appellent sur leur texte.
+    let literal =
+        regex::Regex::new(r#"(?:\btr!\(|\bT\(|\b(?:note|button|group|media|dock)\(|\bcheck\("\w+", )\s*"((?:[^"\\]|\\.)*)""#).unwrap();
     let plain = |s: &str| s.replace("\\n", "\n").replace("\\\"", "\"").replace("\\\\", "\\");
-    let names = ["OpenType", "Linux", "Windows", "PNG", "URL", "X", "Y", "...", "CRC32", "MD5"];
+    let names = ["OpenType", "Linux", "Windows", "PNG", "URL", "...", "CRC32", "MD5"];
     let missing: Vec<String> = literal
         .captures_iter(&code)
-        .filter(|c| !(c[1].starts_with("button") && !c[2].contains('&')))
-        .map(|c| plain(&c[2]))
+        .map(|c| plain(&c[1]))
         .filter(|t| t.chars().any(char::is_alphabetic) && !keys.contains(t.as_str()) && !names.iter().any(|n| t.starts_with(n)))
         .collect();
     assert!(missing.is_empty(), "sans traduction : {missing:#?}");
