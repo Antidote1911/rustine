@@ -2913,7 +2913,7 @@ dependencies = [
 
 [[package]]
 name = "rustine"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "eframe",
  "egui",
@@ -2940,7 +2940,7 @@ dependencies = [
 
 [[package]]
 name = "rustine-core"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "base64 0.23.1",
  "blake2",
@@ -2959,7 +2959,7 @@ dependencies = [
 
 [[package]]
 name = "rustine-music"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "libc",
  "rustine-core",
@@ -2969,7 +2969,7 @@ dependencies = [
 
 [[package]]
 name = "rustine-render"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "rustine-core",
  "windows-sys 0.61.2",
@@ -2977,7 +2977,7 @@ dependencies = [
 
 [[package]]
 name = "rustine-stub"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "libc",
  "rustine-core",
