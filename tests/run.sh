@@ -17,6 +17,9 @@ start loader linux
 start loader win64
 start loader win32
 start protection 1
+if command -v qemu-x86_64 > /dev/null; then start cpu
+elif [ -n "${CI:-}" ]; then code=1; echo "FAIL cpu : qemu-user absent"
+else echo "--   cpu : ignoré, qemu-user absent"; fi
 for i in "${!pids[@]}"; do
     if wait "${pids[$i]}"; then echo "ok   ${names[$i]} ($(grep -c '^ok' "$logs/$i") vérifications)"
     else code=1; grep -v '^ok' "$logs/$i"; echo "FAIL ${names[$i]}"; fi

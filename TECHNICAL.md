@@ -30,16 +30,16 @@ The studio needs OpenGL 2 or later.
 
 ## Build
 
-You need Rust 1.99 or later with the `x86_64-pc-windows-gnu` target, and MinGW-w64 for the Windows patches.
+You need Rust 1.99 or later with the `x86_64-unknown-linux-musl` and `x86_64-pc-windows-gnu` targets, and MinGW-w64 for the Windows patches.
 
 ```sh
-rustup target add x86_64-pc-windows-gnu
+rustup target add x86_64-unknown-linux-musl x86_64-pc-windows-gnu
 ./build.sh            # target/release/rustine
 ./build.sh test run   # then test and start; ./build.sh --help for the rest
 ./build.sh install    # into ~/.local
 ```
 
-The tests use Wine, upx and xvfb when they are present.
+The tests use Wine, upx, xvfb and qemu-user when they are present. With qemu-user, they check that a Linux patch works on a processor without AVX.
 
 ## The studio
 

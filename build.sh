@@ -31,26 +31,35 @@ for a in "$@"; do
     esac
 done
 
-# Le modèle Linux est statique : il marche sur toutes les distributions.
-linux=x86_64-unknown-linux-gnu mingw=x86_64-pc-windows-gnu
+# Les programmes partent sur d'autres ordinateurs : jamais d'options propres à ce processeur (target-cpu=native).
+unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
+generic="-C target-cpu=x86-64"
+
+# Le modèle Linux est statique : il marche sur toutes les distributions. musl est fournie par Rust ; la glibc du système
+# peut être compilée pour un processeur récent (dépôts x86-64-v3, v4, znver4), et le patch planterait sur les autres.
+linux=x86_64-unknown-linux-musl mingw=x86_64-pc-windows-gnu
 stub() { # $1 cible, $2 fichier compilé, $3 nom du modèle
     cargo build --quiet --locked --profile stub -p rustine-stub --target "$1"
     mkdir -p stubs
     cmp -s "target/$1/stub/$2" "stubs/$3" || cp "target/$1/stub/$2" "stubs/$3"
 }
-CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS="-C target-feature=+crt-static -C relocation-model=static" stub $linux rustine-stub stub-linux
+if ! rustc --print target-libdir --target $linux | xargs test -d; then
+    echo "Manquant : « rustup target add $linux »" >&2
+    exit 1
+fi
+CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="$generic -C target-feature=+crt-static -C relocation-model=static" stub $linux rustine-stub stub-linux
 if [ $windows = 1 ]; then
     if ! command -v x86_64-w64-mingw32-gcc > /dev/null || ! rustc --print target-libdir --target $mingw | xargs test -d; then
         echo "Manquant : mingw-w64-gcc et « rustup target add $mingw » (ou --linux)" >&2
         exit 1
     fi
-    CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="-C target-feature=+crt-static" stub $mingw rustine-stub.exe stub-windows.exe
+    CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="$generic -C target-feature=+crt-static" stub $mingw rustine-stub.exe stub-windows.exe
 fi
 [ $stubs = 1 ] && exit
 
 [ "$*" = windows ] || cargo build --quiet --locked --release -p rustine
 if [ $exe = 1 ]; then
-    CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="-C target-feature=+crt-static" cargo build --quiet --locked --release -p rustine --target $mingw
+    CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="$generic -C target-feature=+crt-static" cargo build --quiet --locked --release -p rustine --target $mingw
     install -D target/$mingw/release/rustine.exe dist/rustine.exe
     echo "Prêt : $PWD/dist/rustine.exe"
 fi

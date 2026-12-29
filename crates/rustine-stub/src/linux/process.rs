@@ -33,7 +33,13 @@ enum Stop {
     Dead,
 }
 
-fn ptrace(request: libc::c_uint, pid: Pid, data: usize) -> i64 {
+/// musl et glibc ne déclarent pas les requêtes de ptrace avec le même type.
+#[cfg(target_env = "musl")]
+type Request = libc::c_int;
+#[cfg(not(target_env = "musl"))]
+type Request = libc::c_uint;
+
+fn ptrace(request: Request, pid: Pid, data: usize) -> i64 {
     unsafe { libc::ptrace(request, pid, null_mut::<libc::c_void>(), data as *mut libc::c_void) }
 }
 /// `None` : rien à signaler (avec WNOHANG).
