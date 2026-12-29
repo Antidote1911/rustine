@@ -10,7 +10,7 @@ rust-version.workspace = true
 rustine-core.workspace = true
 rustine-render.workspace = true
 rustine-music = { path = "../rustine-music" }
-eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "glow", "persistence", "wayland", "x11"] }
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "persistence", "wayland", "x11"] }
 egui = { version = "0.38", default-features = false, features = ["monochrome_emoji_fonts"] }
 rfd = "0.18"
 iced-x86 = { version = "1.21", default-features = false, features = ["std", "decoder", "instr_info"] }

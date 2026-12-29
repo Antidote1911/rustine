@@ -391,7 +391,7 @@ impl Form<Module> for FileCheckForm {
             line(ui, &mut m.check_size, "Filesize", &mut |ui| drop(self.size.ui(ui)));
             line(ui, &mut m.check_crc, "CRC32", &mut |ui| drop(self.crc.ui(ui)));
             line(ui, &mut m.check_md5, "MD5", &mut |ui| {
-                ui.add(TextEdit::singleline(&mut m.md5).font(TextStyle::Monospace).desired_width(f32::INFINITY));
+                super::kit::field(ui, TextEdit::singleline(&mut m.md5).font(TextStyle::Monospace).desired_width(f32::INFINITY));
             });
             line(ui, &mut m.check_pattern, "Bytepattern Signature", &mut |ui| drop(self.pattern.ui(ui)));
             line(ui, &mut m.at_offset, "At Offset", &mut |ui| drop(self.offset.ui(ui)));

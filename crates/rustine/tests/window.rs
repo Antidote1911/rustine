@@ -396,6 +396,74 @@ fn canvas_editing() {
     b.key(Key::Delete);
     assert!(b.project().info.skin.fields.hidden)
 }
+/// Clic droit dans un champ : la sélection reste, et la saisie continue.
+#[test]
+fn text_field_menu() {
+    use eframe::egui::{OutputCommand, ViewportCommand};
+    let mut b = Bench::new(&Project::default());
+    let at = b.canvas(300.0, 126.0);
+    let right = |b: &mut Bench| {
+        for pressed in [true, false] {
+            b.h.event(Event::PointerMoved(at));
+            b.h.event(Event::PointerButton { pos: at, button: PointerButton::Secondary, pressed, modifiers: Modifiers::NONE });
+            b.steps(2)
+        }
+        b.steps(2)
+    };
+    // Choisit une ligne du menu, et rend ce qui est demandé au système.
+    let pick = |b: &mut Bench, name: &str| {
+        let Some(n) = b.h.query_all_by_label_contains(name).last() else { panic!("pas de « {name} » : {}", b.shown()) };
+        let to = n.rect().center();
+        b.press(to, true);
+        b.h.event(Event::PointerButton { pos: to, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE });
+        let mut asked = vec![];
+        for _ in 0..4 {
+            b.steps(1);
+            asked.extend(b.h.output().viewport_output.values().flat_map(|v| v.commands.clone()))
+        }
+        asked
+    };
+    b.click_at(at);
+    b.h.event(Event::Text(s("Zoé")));
+    b.steps(2);
+    b.keys(Modifiers::COMMAND, Key::A);
+    right(&mut b);
+    assert!(pick(&mut b, "Ctrl+C").contains(&ViewportCommand::RequestCopy));
+    b.h.event(Event::Copy);
+    b.steps(1);
+    assert!(b.h.output().platform_output.commands.contains(&OutputCommand::CopyText(s("Zoé"))));
+    // Échap ferme le menu, pas la saisie
+    right(&mut b);
+    b.key(Key::Escape);
+    assert!(b.h.query_all_by_label_contains("Ctrl+A").next().is_none() && b.studio().document.project.info.author.is_empty());
+    b.key(Key::End);
+    right(&mut b);
+    pick(&mut b, "Ctrl+A");
+    right(&mut b);
+    assert!(pick(&mut b, "Ctrl+V").contains(&ViewportCommand::RequestPaste));
+    b.h.event(Event::Paste(s("Ana")));
+    b.steps(2);
+    b.key(Key::Enter);
+    assert_eq!(b.project().info.author, "Ana")
+}
+/// Dans un champ ouvert, la souris place le curseur et sélectionne ; elle ne déplace pas le bloc.
+#[test]
+fn canvas_text_selection() {
+    let mut project = Project::default();
+    project.info.author = s("abcdefghijklmnopqrstuvwxyz");
+    let mut b = Bench::new(&project);
+    let skin = b.project().info.skin.clone();
+    let at = b.canvas(200.0, 126.0);
+    b.click_at(at);
+    b.steps(30); // pas un double-clic
+    b.drag(at, at + vec2(60.0, 0.0));
+    b.h.event(Event::Text(s("_")));
+    b.steps(2);
+    b.key(Key::Enter);
+    let author = &b.project().info.author;
+    assert!(author.starts_with('a') && author.contains('_') && author.ends_with('z') && author.len() < 26, "{author}");
+    assert_eq!(b.project().info.skin, skin)
+}
 fn s_(t: &str) -> String {
     t.into()
 }

@@ -244,7 +244,8 @@ impl Form<Skin> for ButtonsForm {
             for (i, name) in ["Patch", "Restore", "About", "Exit"].into_iter().enumerate() {
                 ui.push_id(i, |ui| ui.label(name));
                 let a = s.action_mut(i);
-                ui.add_sized([120.0, 20.0], TextEdit::singleline(&mut a.label).hint_text(name).char_limit(40));
+                let edit = TextEdit::singleline(&mut a.label).hint_text(name).char_limit(40);
+                ui.add_sized([120.0, 20.0], |ui: &mut Ui| field(ui, edit));
                 ComboBox::from_id_salt(("icon", i))
                     .width(44.0)
                     .selected_text(symbol(&a.icon))
@@ -561,7 +562,7 @@ impl Gallery {
     }
     fn filters(&mut self, ui: &mut Ui, cx: &Cx) {
         ui.horizontal(|ui| {
-            ui.add(TextEdit::singleline(&mut self.search).desired_width(300.0).hint_text(tr!("Search skins...")));
+            field(ui, TextEdit::singleline(&mut self.search).desired_width(300.0).hint_text(tr!("Search skins...")));
             let mut groups = vec![
                 (String::new(), tr!("All categories").to_string()),
                 ("builtin".into(), tr!("Built-in").into()),

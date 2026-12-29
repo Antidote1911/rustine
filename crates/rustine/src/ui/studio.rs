@@ -1201,7 +1201,10 @@ impl Studio {
                         self.set_music(Path::new(&path))
                     }
                 }
-                ui.add(TextEdit::singleline(&mut path.as_str()).desired_width(ui.available_width() - 38.0).hint_text("*.xm  *.mod  *.s3m"));
+                read_only(
+                    ui,
+                    TextEdit::singleline(&mut path.as_str()).desired_width(ui.available_width() - 38.0).hint_text("*.xm  *.mod  *.s3m"),
+                );
                 if ui.button("...").on_hover_text(tr!("select a module")).clicked() {
                     self.choose_music()
                 }
@@ -1220,7 +1223,7 @@ impl Studio {
                 }
                 let mut path = info.icon_path.as_str();
                 let edit = TextEdit::singleline(&mut path).desired_width(ui.available_width() - 72.0);
-                ui.add(edit.hint_text(tr!("default icon")))
+                read_only(ui, edit.hint_text(tr!("default icon")))
                     .on_hover_text(tr!("Windows: icon of the file and of the window. Linux: icon of the window only."));
                 if ui.button("...").clicked() {
                     self.pick(Want::File, "Open", "icons", tr!(PICTURES).into(), |s, found| s.set_icon(&found[0]))

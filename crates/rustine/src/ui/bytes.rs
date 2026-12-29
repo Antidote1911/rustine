@@ -535,7 +535,7 @@ impl Form<String> for TextToHex {
         row(ui, "String", |ui| text(ui, &mut self.text));
         let shown = self.pattern();
         row(ui, "HexPattern", |ui| {
-            ui.add(TextEdit::singleline(&mut shown.as_str()).font(TextStyle::Monospace).desired_width(f32::INFINITY))
+            read_only(ui, TextEdit::singleline(&mut shown.as_str()).font(TextStyle::Monospace).desired_width(f32::INFINITY))
         });
         check(ui, &mut self.unicode, "Unicode").on_hover_text(tr!("UTF-16, used by most Windows programs.\nUnchecked: UTF-8."));
     }

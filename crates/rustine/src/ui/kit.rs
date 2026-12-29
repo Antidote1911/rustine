@@ -299,15 +299,72 @@ pub fn note(ui: &mut Ui, english: &str) {
 pub fn check(ui: &mut Ui, on: &mut bool, english: &str) -> Response {
     ui.checkbox(on, label(english))
 }
+/// Champ de texte, avec son menu du clic droit.
+pub fn field(ui: &mut Ui, edit: TextEdit) -> Response {
+    let r = ui.add(edit);
+    edit_menu(ui, &r, true);
+    r
+}
+/// Champ en lecture seule : son menu ne fait que copier.
+pub fn read_only(ui: &mut Ui, edit: TextEdit) -> Response {
+    let r = ui.add(edit);
+    edit_menu(ui, &r, false);
+    r
+}
+/// Couper, copier, coller, tout sélectionner.
+fn edit_menu(ui: &Ui, r: &Response, editable: bool) {
+    let ctx = ui.ctx();
+    let load = || text_edit::TextEditState::load(ctx, r.id).unwrap_or_default();
+    let select = |range| {
+        let mut state = load();
+        state.cursor.set_char_range(Some(range));
+        state.store(ctx, r.id)
+    };
+    // egui remplace la sélection à chaque appui, même du bouton droit, et l'oublie quand le champ perd le clavier,
+    // ce que fait un clic dans le menu : celle d'avant est remise.
+    let kept = r.id.with("selection");
+    let right = ui.input(|i| {
+        let p = &i.pointer;
+        p.secondary_pressed() || p.secondary_down() || p.secondary_released()
+    });
+    let left = r.context_menu_opened() && ctx.memory(|m| m.focused().is_none());
+    if !right && !left {
+        let range = load().cursor.char_range().filter(|c| r.has_focus() && !c.is_empty());
+        ctx.data_mut(|d| d.insert_temp(kept, range));
+    } else if let Some(range) = ctx.data(|d| d.get_temp::<Option<text::CCursorRange>>(kept)).flatten() {
+        select(range)
+    }
+    if left || r.secondary_clicked() {
+        r.request_focus()
+    }
+    r.context_menu(|ui| {
+        let selected = load().cursor.char_range().is_some_and(|c| !c.is_empty());
+        let item = |ui: &mut Ui, on, name, keys| ui.add_enabled(on, Button::new(name).shortcut_text(keys)).clicked();
+        if editable && item(ui, selected, tr!("Cut"), "Ctrl+X") {
+            ctx.send_viewport_cmd(ViewportCommand::RequestCut)
+        }
+        if item(ui, selected, tr!("Copy"), "Ctrl+C") {
+            ctx.send_viewport_cmd(ViewportCommand::RequestCopy)
+        }
+        if editable && item(ui, true, tr!("Paste"), "Ctrl+V") {
+            ctx.send_viewport_cmd(ViewportCommand::RequestPaste)
+        }
+        ui.separator();
+        if item(ui, true, tr!("Select All"), "Ctrl+A") {
+            // egui ramène la fin à celle du texte
+            select(text::CCursorRange::two(text::CCursor::new(0), text::CCursor::new(usize::MAX)))
+        }
+    });
+}
 pub fn text(ui: &mut Ui, s: &mut String) -> Response {
-    ui.add(TextEdit::singleline(s).desired_width(f32::INFINITY))
+    field(ui, TextEdit::singleline(s).desired_width(f32::INFINITY))
 }
 pub fn hinted(ui: &mut Ui, s: &mut String, hint: &str) -> Response {
-    ui.add(TextEdit::singleline(s).desired_width(f32::INFINITY).hint_text(hint.to_string()))
+    field(ui, TextEdit::singleline(s).desired_width(f32::INFINITY).hint_text(hint.to_string()))
 }
 pub fn area(ui: &mut Ui, s: &mut String, rows: usize) -> Response {
     let edit = TextEdit::multiline(s).font(TextStyle::Monospace).desired_width(f32::INFINITY).desired_rows(rows);
-    ScrollArea::vertical().id_salt(ui.next_auto_id()).max_height(rows as f32 * 16.0 + 12.0).show(ui, |ui| ui.add(edit)).inner
+    ScrollArea::vertical().id_salt(ui.next_auto_id()).max_height(rows as f32 * 16.0 + 12.0).show(ui, |ui| field(ui, edit)).inner
 }
 /// Nombre : à glisser ou à taper.
 pub fn spin(ui: &mut Ui, v: &mut u32, range: RangeInclusive<u32>, suffix: &str) -> Response {
@@ -330,7 +387,7 @@ pub fn choice<T: Copy + PartialEq>(ui: &mut Ui, id: &str, value: &mut T, items: 
 pub fn suggested(ui: &mut Ui, s: &mut String, items: &[String]) -> Response {
     ui.horizontal(|ui| {
         let width = (ui.available_width() - 34.0).max(60.0);
-        let r = ui.add(TextEdit::singleline(s).desired_width(width));
+        let r = field(ui, TextEdit::singleline(s).desired_width(width));
         ui.add_enabled_ui(!items.is_empty(), |ui| {
             ui.menu_button("⏷", |ui| {
                 for i in items {
@@ -367,7 +424,7 @@ impl HexField {
     }
     pub fn ui(&mut self, ui: &mut Ui) -> Response {
         let before = self.0.clone();
-        let r = ui.add(TextEdit::singleline(&mut self.0).font(TextStyle::Monospace).desired_width(130.0));
+        let r = field(ui, TextEdit::singleline(&mut self.0).font(TextStyle::Monospace).desired_width(130.0));
         if !self.0.trim().is_empty() && !["0x", "0X"].contains(&self.0.trim()) && parse_hex(&self.0).is_none() {
             self.0 = before // comme un filtre de saisie
         }
@@ -387,7 +444,7 @@ impl PatternField {
             let p = self.pattern();
             let width = (ui.available_width() - 48.0).max(60.0);
             let edit = TextEdit::singleline(&mut self.0).font(TextStyle::Monospace).desired_width(width).hint_text("AB ?? EF 01 ?? 03");
-            let mut r = ui.add(edit);
+            let mut r = field(ui, edit);
             let count = match &p {
                 Some(p) => p.len().to_string(),
                 None if self.0.trim().is_empty() => "0".into(),
@@ -432,7 +489,7 @@ impl FileField {
         ui.horizontal(|ui| {
             let width = (ui.available_width() - 38.0).max(60.0);
             let hint = if self.name_only { "" } else { tr!("drag and drop your file here") };
-            let mut r = ui.add(TextEdit::singleline(&mut self.text).desired_width(width).hint_text(hint));
+            let mut r = field(ui, TextEdit::singleline(&mut self.text).desired_width(width).hint_text(hint));
             if self.name_only {
                 r = r.on_hover_text(tr!(TARGET_HELP))
             }

@@ -1,6 +1,6 @@
 //! La fenêtre du patch en grandeur réelle : un clic modifie un texte, glisser déplace un bloc, ses bords l'étirent.
 
-use super::kit::{Picture, color32};
+use super::kit::{Picture, color32, field};
 use super::look::Look;
 use eframe::egui::text::{CCursor, CCursorRange};
 use eframe::egui::*;
@@ -32,6 +32,8 @@ struct Edit {
     field: Field,
     text: String,
     fresh: bool,
+    /// Place à l\'écran : la souris y est au champ, pas à l\'aperçu.
+    place: Rect,
 }
 
 pub struct Canvas {
@@ -162,7 +164,7 @@ impl Canvas {
     }
     fn open(&mut self, i: usize, info: &mut PatchInfo) {
         let field = self.fields[i];
-        self.edit = Some(Edit { field, text: field.text.of(info).clone(), fresh: true })
+        self.edit = Some(Edit { field, text: field.text.of(info).clone(), fresh: true, place: Rect::NOTHING })
     }
 
     /// Déplace ou étire sur un axe, en s'aimantant aux autres blocs, à la fenêtre et à la grille.
@@ -267,7 +269,9 @@ impl Look {
         c.picture.paint(&p, Rect::from_min_size(origin, size * zoom), Color32::WHITE);
 
         // ------------------------------------------------ souris
-        let hover = response.contains_pointer().then(|| ui.input(|i| i.pointer.latest_pos())).flatten().map(logical);
+        let typing = c.edit.as_ref().map_or(Rect::NOTHING, |e| e.place);
+        let hover = response.contains_pointer().then(|| ui.input(|i| i.pointer.latest_pos())).flatten();
+        let hover = hover.filter(|p| !typing.contains(*p)).map(logical);
         let (pressed, down, now, keys) =
             ui.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_down(), i.pointer.latest_pos(), i.modifiers));
         if let Some(q) = hover {
@@ -513,7 +517,7 @@ impl Look {
         let f = e.field;
         let id = ui.scope_id().with(("texte", f.text.name()));
         let key = |m, k| ui.input_mut(|i| i.consume_key(m, k));
-        if !e.fresh {
+        if !e.fresh && !Popup::is_any_open(ui.ctx()) {
             if key(Modifiers::NONE, Key::Escape) {
                 self.canvas.edit = None;
                 return;
@@ -539,6 +543,7 @@ impl Look {
         if !f.lines && r.height() < 26.0 || f.text == TextField::ScrollText {
             r = Rect::from_center_size(r.center(), vec2(r.width(), 28.0))
         }
+        e.place = r;
         ui.painter().rect(
             r,
             2.0,
@@ -570,9 +575,9 @@ impl Look {
             });
         let response = if f.lines {
             let height = r.height() - 8.0;
-            ScrollArea::vertical().max_height(height).show(&mut inner, |ui| ui.add(edit.min_size(vec2(0.0, height)))).inner
+            ScrollArea::vertical().max_height(height).show(&mut inner, |ui| field(ui, edit.min_size(vec2(0.0, height)))).inner
         } else {
-            inner.add(edit)
+            field(&mut inner, edit)
         };
         let lost = response.lost_focus();
         response.on_hover_text(if f.lines {
