@@ -51,7 +51,7 @@ target_link_libraries(studio PUBLIC Qt6::Widgets Qt6::Svg ${engine} Threads::Thr
 if(WIN32)
     target_link_libraries(studio PUBLIC ws2_32 userenv ntdll bcrypt advapi32 ole32 oleaut32 winmm uuid propsys)
 elseif(UNIX)
-    target_link_libraries(studio PUBLIC asound m)
+    target_link_libraries(studio PUBLIC m)
 endif()
 
 set(pictures ${root}/crates/rustine/resources)
